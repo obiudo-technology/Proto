@@ -28,6 +28,24 @@ service ExecutionService {
   rpc GetQuote(GetQuoteRequest) returns (GetQuoteResponse);
 }
 
+// ExecutionEventsService is hosted by obiudo-core and called by
+// obiudo-processor. When an execution that Execute answered PENDING reaches
+// its final outcome, the provider tells the processor (a verified webhook,
+// signature first), and the processor reports it here. The processor keeps
+// no record of it: Core is the book of record.
+service ExecutionEventsService {
+  // ReportExecutionEvent asks Core to record the final outcome of one
+  // execution. Core must make it idempotent on (provider, event_id): the same
+  // event can arrive more than once, from a webhook redelivery. An event can
+  // also arrive before Core has stored Execute's own answer, so Core matches
+  // it on idempotency_key, not on provider_reference.
+  //
+  // Any OK answer is an acknowledgement, including DUPLICATE and
+  // HELD_FOR_REVIEW. Any error status means Core did not record it, and the
+  // processor makes the provider send it again.
+  rpc ReportExecutionEvent(ReportExecutionEventRequest) returns (ReportExecutionEventResponse);
+}
+
 enum ExecutionStatus {
   EXECUTION_STATUS_UNSPECIFIED = 0;
   // The provider confirmed final success. Money moved.
@@ -102,6 +120,28 @@ message ExecuteRequest {
   // REJECTED (EXECUTION_ERROR_CODE_QUOTE_EXPIRED when expired) before any
   // rail is contacted. Empty keeps the original transaction_type routing.
   string quote_id = 9;
+  // Where the money goes when the rail pays out to a bank account (a naira
+  // withdrawal on Bitnob Payouts). Such a rail REJECTS an Execute without it
+  // (EXECUTION_ERROR_CODE_VALIDATION) before anything is sent. Rails that
+  // pay elsewhere ignore it. Never logged by either service.
+  BankAccount destination_bank_account = 10;
+}
+
+// BankAccount is a recipient bank account. Its fields are personal data:
+// neither service logs them, and the processor keeps them only for the one
+// call that needs them.
+message BankAccount {
+  // ISO 3166-1 alpha-2 country of the bank, e.g. "NG".
+  string country = 1;
+  // The bank's code in the provider's bank list
+  // (obiudo.payout.v1.BankDirectoryService.ListBanks), e.g. "100004".
+  string bank_code = 2;
+  // The account number, digits only. Nigeria: exactly 10 digits.
+  string account_number = 3;
+  // The account holder's name exactly as the provider's name check returned
+  // it (obiudo.payout.v1.BankDirectoryService.LookupBankAccount). Providers
+  // compare it with the bank's record.
+  string account_name = 4;
 }
 
 message ExecutionError {
@@ -128,14 +168,30 @@ message ExecuteResponse {
 }
 
 message GetExecutionRequest {
-  // Exactly one lookup key must be set; neither is INVALID_ARGUMENT.
+  // Exactly one lookup key must be set; none is INVALID_ARGUMENT.
   oneof lookup {
     // Every execution of this intent. An intent can have several: a FAILED
     // execution may be retried by Core under a new idempotency key.
     string intent_id = 1;
     // The single execution stored under this idempotency key, if any.
     string idempotency_key = 2;
+    // The execution the provider knows by this reference
+    // (ExecuteResponse.provider_reference, e.g. Bitnob's payout id). The
+    // processor asks the provider, so this works even after the processor
+    // restarted and forgot the execution. Requires provider.
+    string provider_reference = 3;
+    // The execution of this quote (GetQuoteResponse.quote_id), asked of the
+    // provider the same way. Core always has the quote id, even when
+    // Execute's answer was lost, so this is the lookup for a stuck
+    // execution. Empty executions means the provider says the quote was
+    // never used; once the quote has also expired it can never be used, so
+    // nothing was or will be sent for it.
+    string quote_id = 4;
   }
+  // The provider that issued provider_reference
+  // (ExecuteResponse.provider). Required with provider_reference, ignored
+  // otherwise.
+  string provider = 5;
 }
 
 message GetExecutionResponse {
@@ -150,6 +206,58 @@ message ExecutionRecord {
   ExecuteResponse result = 2;
   google.protobuf.Timestamp created_at = 3;
   google.protobuf.Timestamp updated_at = 4;
+}
+
+// ExecutionEvent is the final outcome of one execution, as the provider
+// reported it.
+message ExecutionEvent {
+  // The provider's id for this event (Bitnob's event_id). Core dedupes on
+  // (provider, event_id).
+  string event_id = 1;
+  // The ExecuteRequest.idempotency_key of the execution this event finishes.
+  // The processor gives it to the provider as the payment's reference, so
+  // every event names it.
+  string idempotency_key = 2;
+  // The rail that executed it, as in ExecuteResponse.provider.
+  string provider = 3;
+  // The provider's id for the payment, as in
+  // ExecuteResponse.provider_reference.
+  string provider_reference = 4;
+  // The final result. status is SUCCEEDED or FAILED, never PENDING. On
+  // SUCCEEDED, executed_source_minor is what left our provider balance
+  // (amount plus the provider's fee) and executed_dest_minor what the
+  // recipient got. On FAILED (refused, failed or expired at the provider),
+  // money did not leave our balance, and error says why.
+  ExecuteResponse result = 5;
+  // When the provider says it happened. Unset when it did not say.
+  google.protobuf.Timestamp occurred_at = 6;
+  // The GetQuoteResponse.quote_id the execution used. Empty when it had
+  // none.
+  string quote_id = 7;
+}
+
+message ReportExecutionEventRequest {
+  ExecutionEvent event = 1;
+}
+
+// ReportExecutionEventResult is what Core did with an event. Every value
+// except UNSPECIFIED is an acknowledgement.
+enum ReportExecutionEventResult {
+  REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED = 0;
+  // Core recorded the outcome (for a withdrawal: settled it, or released the
+  // hold).
+  REPORT_EXECUTION_EVENT_RESULT_RECORDED = 1;
+  // Core had already recorded this event, or the execution's final outcome.
+  // Nothing new was written.
+  REPORT_EXECUTION_EVENT_RESULT_DUPLICATE = 2;
+  // Core could not apply it (no execution with this idempotency_key, or an
+  // outcome that contradicts one already recorded). It is kept for a person
+  // to resolve. The provider must not send it again.
+  REPORT_EXECUTION_EVENT_RESULT_HELD_FOR_REVIEW = 3;
+}
+
+message ReportExecutionEventResponse {
+  ReportExecutionEventResult result = 1;
 }
 
 message GetQuoteRequest {
