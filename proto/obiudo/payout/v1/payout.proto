@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package obiudo.payout.v1;
+
+option go_package = "github.com/obiudo-technology/Proto/gen/go/obiudo/payout/v1;payoutv1";
+
+// BankDirectoryService is hosted by obiudo-processor and called by
+// obiudo-core. It answers questions about bank accounts money can be paid
+// out to, through the processor's active payout provider (Bitnob at launch):
+// which banks exist, and whose name is on an account. It moves no money,
+// keeps no records, and every call is safe to retry.
+service BankDirectoryService {
+  // ListBanks returns the banks the provider can pay out to in one country.
+  //
+  // Errors (gRPC status):
+  //   INVALID_ARGUMENT: country is missing or not supported.
+  //   UNAVAILABLE: the provider did not answer. Retry later.
+  //   UNIMPLEMENTED: no payout provider is configured.
+  rpc ListBanks(ListBanksRequest) returns (ListBanksResponse);
+
+  // LookupBankAccount asks the account's bank, through the provider, whose
+  // name is on it. Core uses the answer to check that a trader's bank
+  // account is in their own name before saving it, and passes the name back
+  // as obiudo.execution.v1.BankAccount.account_name when paying out.
+  //
+  // Errors (gRPC status):
+  //   INVALID_ARGUMENT: a field is missing or malformed (Nigeria: the account
+  //     number must be exactly 10 digits). The message names the fields,
+  //     never their values.
+  //   NOT_FOUND: the bank says there is no such account.
+  //   UNAVAILABLE: the provider or the bank did not answer. Retry later.
+  //   UNIMPLEMENTED: no payout provider is configured.
+  rpc LookupBankAccount(LookupBankAccountRequest) returns (LookupBankAccountResponse);
+}
+
+message ListBanksRequest {
+  // ISO 3166-1 alpha-2 country, e.g. "NG". Required.
+  string country = 1;
+}
+
+// Bank is one bank in a provider's list.
+message Bank {
+  // The provider's code for the bank, e.g. "100004". This is the value for
+  // LookupBankAccountRequest.bank_code and BankAccount.bank_code.
+  string code = 1;
+  // The bank's display name, e.g. "OPAY". Can be empty: some providers list
+  // a code without a name.
+  string name = 2;
+}
+
+message ListBanksResponse {
+  // The provider that answered, e.g. "bitnob".
+  string provider = 1;
+  // Every bank the provider pays out to in the country, in the provider's
+  // order. Nigeria has several hundred.
+  repeated Bank banks = 2;
+}
+
+message LookupBankAccountRequest {
+  // ISO 3166-1 alpha-2 country, e.g. "NG". Required.
+  string country = 1;
+  // A Bank.code from ListBanks. Required.
+  string bank_code = 2;
+  // Digits only. Nigeria: exactly 10 digits. Personal data: never logged.
+  string account_number = 3;
+}
+
+message LookupBankAccountResponse {
+  // The provider that answered, e.g. "bitnob".
+  string provider = 1;
+  // The name on the account, exactly as the bank returned it (case and
+  // word order vary by bank, so compare it case-insensitively). Personal
+  // data: never logged.
+  string account_name = 2;
+  // The bank's display name. Can be empty: some banks' answers leave it out.
+  string bank_name = 3;
+  // true when the provider says the bank confirmed the account. Core saves
+  // an account only when it is true.
+  bool verified = 4;
+}

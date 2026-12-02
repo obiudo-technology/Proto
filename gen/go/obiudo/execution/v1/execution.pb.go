@@ -282,6 +282,67 @@ func (TransactionType) EnumDescriptor() ([]byte, []int) {
 	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{3}
 }
 
+// ReportExecutionEventResult is what Core did with an event. Every value
+// except UNSPECIFIED is an acknowledgement.
+type ReportExecutionEventResult int32
+
+const (
+	ReportExecutionEventResult_REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED ReportExecutionEventResult = 0
+	// Core recorded the outcome (for a withdrawal: settled it, or released the
+	// hold).
+	ReportExecutionEventResult_REPORT_EXECUTION_EVENT_RESULT_RECORDED ReportExecutionEventResult = 1
+	// Core had already recorded this event, or the execution's final outcome.
+	// Nothing new was written.
+	ReportExecutionEventResult_REPORT_EXECUTION_EVENT_RESULT_DUPLICATE ReportExecutionEventResult = 2
+	// Core could not apply it (no execution with this idempotency_key, or an
+	// outcome that contradicts one already recorded). It is kept for a person
+	// to resolve. The provider must not send it again.
+	ReportExecutionEventResult_REPORT_EXECUTION_EVENT_RESULT_HELD_FOR_REVIEW ReportExecutionEventResult = 3
+)
+
+// Enum value maps for ReportExecutionEventResult.
+var (
+	ReportExecutionEventResult_name = map[int32]string{
+		0: "REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED",
+		1: "REPORT_EXECUTION_EVENT_RESULT_RECORDED",
+		2: "REPORT_EXECUTION_EVENT_RESULT_DUPLICATE",
+		3: "REPORT_EXECUTION_EVENT_RESULT_HELD_FOR_REVIEW",
+	}
+	ReportExecutionEventResult_value = map[string]int32{
+		"REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED":     0,
+		"REPORT_EXECUTION_EVENT_RESULT_RECORDED":        1,
+		"REPORT_EXECUTION_EVENT_RESULT_DUPLICATE":       2,
+		"REPORT_EXECUTION_EVENT_RESULT_HELD_FOR_REVIEW": 3,
+	}
+)
+
+func (x ReportExecutionEventResult) Enum() *ReportExecutionEventResult {
+	p := new(ReportExecutionEventResult)
+	*p = x
+	return p
+}
+
+func (x ReportExecutionEventResult) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReportExecutionEventResult) Descriptor() protoreflect.EnumDescriptor {
+	return file_obiudo_execution_v1_execution_proto_enumTypes[4].Descriptor()
+}
+
+func (ReportExecutionEventResult) Type() protoreflect.EnumType {
+	return &file_obiudo_execution_v1_execution_proto_enumTypes[4]
+}
+
+func (x ReportExecutionEventResult) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReportExecutionEventResult.Descriptor instead.
+func (ReportExecutionEventResult) EnumDescriptor() ([]byte, []int) {
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{4}
+}
+
 type ExecuteRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	IntentId        string                 `protobuf:"bytes,1,opt,name=intent_id,json=intentId,proto3" json:"intent_id,omitempty"`
@@ -301,9 +362,14 @@ type ExecuteRequest struct {
 	// quote's source asset and source_minor, and an expired or unknown quote is
 	// REJECTED (EXECUTION_ERROR_CODE_QUOTE_EXPIRED when expired) before any
 	// rail is contacted. Empty keeps the original transaction_type routing.
-	QuoteId       string `protobuf:"bytes,9,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	QuoteId string `protobuf:"bytes,9,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`
+	// Where the money goes when the rail pays out to a bank account (a naira
+	// withdrawal on Bitnob Payouts). Such a rail REJECTS an Execute without it
+	// (EXECUTION_ERROR_CODE_VALIDATION) before anything is sent. Rails that
+	// pay elsewhere ignore it. Never logged by either service.
+	DestinationBankAccount *BankAccount `protobuf:"bytes,10,opt,name=destination_bank_account,json=destinationBankAccount,proto3" json:"destination_bank_account,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ExecuteRequest) Reset() {
@@ -399,6 +465,91 @@ func (x *ExecuteRequest) GetQuoteId() string {
 	return ""
 }
 
+func (x *ExecuteRequest) GetDestinationBankAccount() *BankAccount {
+	if x != nil {
+		return x.DestinationBankAccount
+	}
+	return nil
+}
+
+// BankAccount is a recipient bank account. Its fields are personal data:
+// neither service logs them, and the processor keeps them only for the one
+// call that needs them.
+type BankAccount struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ISO 3166-1 alpha-2 country of the bank, e.g. "NG".
+	Country string `protobuf:"bytes,1,opt,name=country,proto3" json:"country,omitempty"`
+	// The bank's code in the provider's bank list
+	// (obiudo.payout.v1.BankDirectoryService.ListBanks), e.g. "100004".
+	BankCode string `protobuf:"bytes,2,opt,name=bank_code,json=bankCode,proto3" json:"bank_code,omitempty"`
+	// The account number, digits only. Nigeria: exactly 10 digits.
+	AccountNumber string `protobuf:"bytes,3,opt,name=account_number,json=accountNumber,proto3" json:"account_number,omitempty"`
+	// The account holder's name exactly as the provider's name check returned
+	// it (obiudo.payout.v1.BankDirectoryService.LookupBankAccount). Providers
+	// compare it with the bank's record.
+	AccountName   string `protobuf:"bytes,4,opt,name=account_name,json=accountName,proto3" json:"account_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BankAccount) Reset() {
+	*x = BankAccount{}
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BankAccount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BankAccount) ProtoMessage() {}
+
+func (x *BankAccount) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BankAccount.ProtoReflect.Descriptor instead.
+func (*BankAccount) Descriptor() ([]byte, []int) {
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *BankAccount) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *BankAccount) GetBankCode() string {
+	if x != nil {
+		return x.BankCode
+	}
+	return ""
+}
+
+func (x *BankAccount) GetAccountNumber() string {
+	if x != nil {
+		return x.AccountNumber
+	}
+	return ""
+}
+
+func (x *BankAccount) GetAccountName() string {
+	if x != nil {
+		return x.AccountName
+	}
+	return ""
+}
+
 type ExecutionError struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          ExecutionErrorCode     `protobuf:"varint,1,opt,name=code,proto3,enum=obiudo.execution.v1.ExecutionErrorCode" json:"code,omitempty"`
@@ -411,7 +562,7 @@ type ExecutionError struct {
 
 func (x *ExecutionError) Reset() {
 	*x = ExecutionError{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[1]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -423,7 +574,7 @@ func (x *ExecutionError) String() string {
 func (*ExecutionError) ProtoMessage() {}
 
 func (x *ExecutionError) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[1]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -436,7 +587,7 @@ func (x *ExecutionError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionError.ProtoReflect.Descriptor instead.
 func (*ExecutionError) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{1}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ExecutionError) GetCode() ExecutionErrorCode {
@@ -488,7 +639,7 @@ type ExecuteResponse struct {
 
 func (x *ExecuteResponse) Reset() {
 	*x = ExecuteResponse{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[2]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +651,7 @@ func (x *ExecuteResponse) String() string {
 func (*ExecuteResponse) ProtoMessage() {}
 
 func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[2]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +664,7 @@ func (x *ExecuteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteResponse.ProtoReflect.Descriptor instead.
 func (*ExecuteResponse) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{2}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ExecuteResponse) GetStatus() ExecutionStatus {
@@ -574,20 +725,26 @@ func (x *ExecuteResponse) GetExecutedDestMinor() int64 {
 
 type GetExecutionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Exactly one lookup key must be set; neither is INVALID_ARGUMENT.
+	// Exactly one lookup key must be set; none is INVALID_ARGUMENT.
 	//
 	// Types that are valid to be assigned to Lookup:
 	//
 	//	*GetExecutionRequest_IntentId
 	//	*GetExecutionRequest_IdempotencyKey
-	Lookup        isGetExecutionRequest_Lookup `protobuf_oneof:"lookup"`
+	//	*GetExecutionRequest_ProviderReference
+	//	*GetExecutionRequest_QuoteId
+	Lookup isGetExecutionRequest_Lookup `protobuf_oneof:"lookup"`
+	// The provider that issued provider_reference
+	// (ExecuteResponse.provider). Required with provider_reference, ignored
+	// otherwise.
+	Provider      string `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetExecutionRequest) Reset() {
 	*x = GetExecutionRequest{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[3]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -599,7 +756,7 @@ func (x *GetExecutionRequest) String() string {
 func (*GetExecutionRequest) ProtoMessage() {}
 
 func (x *GetExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[3]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -612,7 +769,7 @@ func (x *GetExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExecutionRequest.ProtoReflect.Descriptor instead.
 func (*GetExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{3}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetExecutionRequest) GetLookup() isGetExecutionRequest_Lookup {
@@ -640,6 +797,31 @@ func (x *GetExecutionRequest) GetIdempotencyKey() string {
 	return ""
 }
 
+func (x *GetExecutionRequest) GetProviderReference() string {
+	if x != nil {
+		if x, ok := x.Lookup.(*GetExecutionRequest_ProviderReference); ok {
+			return x.ProviderReference
+		}
+	}
+	return ""
+}
+
+func (x *GetExecutionRequest) GetQuoteId() string {
+	if x != nil {
+		if x, ok := x.Lookup.(*GetExecutionRequest_QuoteId); ok {
+			return x.QuoteId
+		}
+	}
+	return ""
+}
+
+func (x *GetExecutionRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
 type isGetExecutionRequest_Lookup interface {
 	isGetExecutionRequest_Lookup()
 }
@@ -655,9 +837,31 @@ type GetExecutionRequest_IdempotencyKey struct {
 	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3,oneof"`
 }
 
+type GetExecutionRequest_ProviderReference struct {
+	// The execution the provider knows by this reference
+	// (ExecuteResponse.provider_reference, e.g. Bitnob's payout id). The
+	// processor asks the provider, so this works even after the processor
+	// restarted and forgot the execution. Requires provider.
+	ProviderReference string `protobuf:"bytes,3,opt,name=provider_reference,json=providerReference,proto3,oneof"`
+}
+
+type GetExecutionRequest_QuoteId struct {
+	// The execution of this quote (GetQuoteResponse.quote_id), asked of the
+	// provider the same way. Core always has the quote id, even when
+	// Execute's answer was lost, so this is the lookup for a stuck
+	// execution. Empty executions means the provider says the quote was
+	// never used; once the quote has also expired it can never be used, so
+	// nothing was or will be sent for it.
+	QuoteId string `protobuf:"bytes,4,opt,name=quote_id,json=quoteId,proto3,oneof"`
+}
+
 func (*GetExecutionRequest_IntentId) isGetExecutionRequest_Lookup() {}
 
 func (*GetExecutionRequest_IdempotencyKey) isGetExecutionRequest_Lookup() {}
+
+func (*GetExecutionRequest_ProviderReference) isGetExecutionRequest_Lookup() {}
+
+func (*GetExecutionRequest_QuoteId) isGetExecutionRequest_Lookup() {}
 
 type GetExecutionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -669,7 +873,7 @@ type GetExecutionResponse struct {
 
 func (x *GetExecutionResponse) Reset() {
 	*x = GetExecutionResponse{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[4]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +885,7 @@ func (x *GetExecutionResponse) String() string {
 func (*GetExecutionResponse) ProtoMessage() {}
 
 func (x *GetExecutionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[4]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +898,7 @@ func (x *GetExecutionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExecutionResponse.ProtoReflect.Descriptor instead.
 func (*GetExecutionResponse) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{4}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetExecutionResponse) GetExecutions() []*ExecutionRecord {
@@ -718,7 +922,7 @@ type ExecutionRecord struct {
 
 func (x *ExecutionRecord) Reset() {
 	*x = ExecutionRecord{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[5]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -730,7 +934,7 @@ func (x *ExecutionRecord) String() string {
 func (*ExecutionRecord) ProtoMessage() {}
 
 func (x *ExecutionRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[5]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -743,7 +947,7 @@ func (x *ExecutionRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionRecord.ProtoReflect.Descriptor instead.
 func (*ExecutionRecord) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{5}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ExecutionRecord) GetIdempotencyKey() string {
@@ -774,6 +978,204 @@ func (x *ExecutionRecord) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// ExecutionEvent is the final outcome of one execution, as the provider
+// reported it.
+type ExecutionEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The provider's id for this event (Bitnob's event_id). Core dedupes on
+	// (provider, event_id).
+	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// The ExecuteRequest.idempotency_key of the execution this event finishes.
+	// The processor gives it to the provider as the payment's reference, so
+	// every event names it.
+	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The rail that executed it, as in ExecuteResponse.provider.
+	Provider string `protobuf:"bytes,3,opt,name=provider,proto3" json:"provider,omitempty"`
+	// The provider's id for the payment, as in
+	// ExecuteResponse.provider_reference.
+	ProviderReference string `protobuf:"bytes,4,opt,name=provider_reference,json=providerReference,proto3" json:"provider_reference,omitempty"`
+	// The final result. status is SUCCEEDED or FAILED, never PENDING. On
+	// SUCCEEDED, executed_source_minor is what left our provider balance
+	// (amount plus the provider's fee) and executed_dest_minor what the
+	// recipient got. On FAILED (refused, failed or expired at the provider),
+	// money did not leave our balance, and error says why.
+	Result *ExecuteResponse `protobuf:"bytes,5,opt,name=result,proto3" json:"result,omitempty"`
+	// When the provider says it happened. Unset when it did not say.
+	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	// The GetQuoteResponse.quote_id the execution used. Empty when it had
+	// none.
+	QuoteId       string `protobuf:"bytes,7,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecutionEvent) Reset() {
+	*x = ExecutionEvent{}
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecutionEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecutionEvent) ProtoMessage() {}
+
+func (x *ExecutionEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecutionEvent.ProtoReflect.Descriptor instead.
+func (*ExecutionEvent) Descriptor() ([]byte, []int) {
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ExecutionEvent) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+func (x *ExecutionEvent) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *ExecutionEvent) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ExecutionEvent) GetProviderReference() string {
+	if x != nil {
+		return x.ProviderReference
+	}
+	return ""
+}
+
+func (x *ExecutionEvent) GetResult() *ExecuteResponse {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *ExecutionEvent) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
+func (x *ExecutionEvent) GetQuoteId() string {
+	if x != nil {
+		return x.QuoteId
+	}
+	return ""
+}
+
+type ReportExecutionEventRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Event         *ExecutionEvent        `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportExecutionEventRequest) Reset() {
+	*x = ReportExecutionEventRequest{}
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportExecutionEventRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportExecutionEventRequest) ProtoMessage() {}
+
+func (x *ReportExecutionEventRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportExecutionEventRequest.ProtoReflect.Descriptor instead.
+func (*ReportExecutionEventRequest) Descriptor() ([]byte, []int) {
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ReportExecutionEventRequest) GetEvent() *ExecutionEvent {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+type ReportExecutionEventResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Result        ReportExecutionEventResult `protobuf:"varint,1,opt,name=result,proto3,enum=obiudo.execution.v1.ReportExecutionEventResult" json:"result,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportExecutionEventResponse) Reset() {
+	*x = ReportExecutionEventResponse{}
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportExecutionEventResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportExecutionEventResponse) ProtoMessage() {}
+
+func (x *ReportExecutionEventResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportExecutionEventResponse.ProtoReflect.Descriptor instead.
+func (*ReportExecutionEventResponse) Descriptor() ([]byte, []int) {
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ReportExecutionEventResponse) GetResult() ReportExecutionEventResult {
+	if x != nil {
+		return x.Result
+	}
+	return ReportExecutionEventResult_REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED
+}
+
 type GetQuoteRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A rail name (e.g. "yellowcard") or "AUTO" to let the processor choose.
@@ -793,7 +1195,7 @@ type GetQuoteRequest struct {
 
 func (x *GetQuoteRequest) Reset() {
 	*x = GetQuoteRequest{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[6]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -805,7 +1207,7 @@ func (x *GetQuoteRequest) String() string {
 func (*GetQuoteRequest) ProtoMessage() {}
 
 func (x *GetQuoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[6]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -818,7 +1220,7 @@ func (x *GetQuoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQuoteRequest.ProtoReflect.Descriptor instead.
 func (*GetQuoteRequest) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{6}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetQuoteRequest) GetAdapter() string {
@@ -896,7 +1298,7 @@ type GetQuoteResponse struct {
 
 func (x *GetQuoteResponse) Reset() {
 	*x = GetQuoteResponse{}
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[7]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1310,7 @@ func (x *GetQuoteResponse) String() string {
 func (*GetQuoteResponse) ProtoMessage() {}
 
 func (x *GetQuoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[7]
+	mi := &file_obiudo_execution_v1_execution_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1323,7 @@ func (x *GetQuoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQuoteResponse.ProtoReflect.Descriptor instead.
 func (*GetQuoteResponse) Descriptor() ([]byte, []int) {
-	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{7}
+	return file_obiudo_execution_v1_execution_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetQuoteResponse) GetQuoteId() string {
@@ -1005,7 +1407,7 @@ var File_obiudo_execution_v1_execution_proto protoreflect.FileDescriptor
 
 const file_obiudo_execution_v1_execution_proto_rawDesc = "" +
 	"\n" +
-	"#obiudo/execution/v1/execution.proto\x12\x13obiudo.execution.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x91\x03\n" +
+	"#obiudo/execution/v1/execution.proto\x12\x13obiudo.execution.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xed\x03\n" +
 	"\x0eExecuteRequest\x12\x1b\n" +
 	"\tintent_id\x18\x01 \x01(\tR\bintentId\x12'\n" +
 	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\x12O\n" +
@@ -1017,7 +1419,14 @@ const file_obiudo_execution_v1_execution_proto_rawDesc = "" +
 	"\n" +
 	"attributes\x18\b \x01(\v2\x17.google.protobuf.StructR\n" +
 	"attributes\x12\x19\n" +
-	"\bquote_id\x18\t \x01(\tR\aquoteId\"\xbf\x01\n" +
+	"\bquote_id\x18\t \x01(\tR\aquoteId\x12Z\n" +
+	"\x18destination_bank_account\x18\n" +
+	" \x01(\v2 .obiudo.execution.v1.BankAccountR\x16destinationBankAccount\"\x8e\x01\n" +
+	"\vBankAccount\x12\x18\n" +
+	"\acountry\x18\x01 \x01(\tR\acountry\x12\x1b\n" +
+	"\tbank_code\x18\x02 \x01(\tR\bbankCode\x12%\n" +
+	"\x0eaccount_number\x18\x03 \x01(\tR\raccountNumber\x12!\n" +
+	"\faccount_name\x18\x04 \x01(\tR\vaccountName\"\xbf\x01\n" +
 	"\x0eExecutionError\x12;\n" +
 	"\x04code\x18\x01 \x01(\x0e2'.obiudo.execution.v1.ExecutionErrorCodeR\x04code\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12#\n" +
@@ -1031,10 +1440,13 @@ const file_obiudo_execution_v1_execution_proto_rawDesc = "" +
 	"\x11provider_metadata\x18\x05 \x01(\v2\x17.google.protobuf.StructR\x10providerMetadata\x129\n" +
 	"\x05error\x18\x06 \x01(\v2#.obiudo.execution.v1.ExecutionErrorR\x05error\x122\n" +
 	"\x15executed_source_minor\x18\a \x01(\x03R\x13executedSourceMinor\x12.\n" +
-	"\x13executed_dest_minor\x18\b \x01(\x03R\x11executedDestMinor\"i\n" +
+	"\x13executed_dest_minor\x18\b \x01(\x03R\x11executedDestMinor\"\xd3\x01\n" +
 	"\x13GetExecutionRequest\x12\x1d\n" +
 	"\tintent_id\x18\x01 \x01(\tH\x00R\bintentId\x12)\n" +
-	"\x0fidempotency_key\x18\x02 \x01(\tH\x00R\x0eidempotencyKeyB\b\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tH\x00R\x0eidempotencyKey\x12/\n" +
+	"\x12provider_reference\x18\x03 \x01(\tH\x00R\x11providerReference\x12\x1b\n" +
+	"\bquote_id\x18\x04 \x01(\tH\x00R\aquoteId\x12\x1a\n" +
+	"\bprovider\x18\x05 \x01(\tR\bproviderB\b\n" +
 	"\x06lookup\"\\\n" +
 	"\x14GetExecutionResponse\x12D\n" +
 	"\n" +
@@ -1046,7 +1458,20 @@ const file_obiudo_execution_v1_execution_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xe6\x01\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb5\x02\n" +
+	"\x0eExecutionEvent\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\x12\x1a\n" +
+	"\bprovider\x18\x03 \x01(\tR\bprovider\x12-\n" +
+	"\x12provider_reference\x18\x04 \x01(\tR\x11providerReference\x12<\n" +
+	"\x06result\x18\x05 \x01(\v2$.obiudo.execution.v1.ExecuteResponseR\x06result\x12;\n" +
+	"\voccurred_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt\x12\x19\n" +
+	"\bquote_id\x18\a \x01(\tR\aquoteId\"X\n" +
+	"\x1bReportExecutionEventRequest\x129\n" +
+	"\x05event\x18\x01 \x01(\v2#.obiudo.execution.v1.ExecutionEventR\x05event\"g\n" +
+	"\x1cReportExecutionEventResponse\x12G\n" +
+	"\x06result\x18\x01 \x01(\x0e2/.obiudo.execution.v1.ReportExecutionEventResultR\x06result\"\xe6\x01\n" +
 	"\x0fGetQuoteRequest\x12\x18\n" +
 	"\aadapter\x18\x01 \x01(\tR\aadapter\x12\x1d\n" +
 	"\n" +
@@ -1104,11 +1529,18 @@ const file_obiudo_execution_v1_execution_proto_rawDesc = "" +
 	"\x12\x1f\n" +
 	"\x1bTRANSACTION_TYPE_FEE_REFUND\x10\v\x12\x1f\n" +
 	"\x1bTRANSACTION_TYPE_CHARGEBACK\x10\f\x12'\n" +
-	"#TRANSACTION_TYPE_DISPUTE_ADJUSTMENT\x10\r2\xa6\x02\n" +
+	"#TRANSACTION_TYPE_DISPUTE_ADJUSTMENT\x10\r*\xd7\x01\n" +
+	"\x1aReportExecutionEventResult\x12-\n" +
+	")REPORT_EXECUTION_EVENT_RESULT_UNSPECIFIED\x10\x00\x12*\n" +
+	"&REPORT_EXECUTION_EVENT_RESULT_RECORDED\x10\x01\x12+\n" +
+	"'REPORT_EXECUTION_EVENT_RESULT_DUPLICATE\x10\x02\x121\n" +
+	"-REPORT_EXECUTION_EVENT_RESULT_HELD_FOR_REVIEW\x10\x032\xa6\x02\n" +
 	"\x10ExecutionService\x12T\n" +
 	"\aExecute\x12#.obiudo.execution.v1.ExecuteRequest\x1a$.obiudo.execution.v1.ExecuteResponse\x12c\n" +
 	"\fGetExecution\x12(.obiudo.execution.v1.GetExecutionRequest\x1a).obiudo.execution.v1.GetExecutionResponse\x12W\n" +
-	"\bGetQuote\x12$.obiudo.execution.v1.GetQuoteRequest\x1a%.obiudo.execution.v1.GetQuoteResponseBKZIgithub.com/obiudo-technology/Proto/gen/go/obiudo/execution/v1;executionv1b\x06proto3"
+	"\bGetQuote\x12$.obiudo.execution.v1.GetQuoteRequest\x1a%.obiudo.execution.v1.GetQuoteResponse2\x95\x01\n" +
+	"\x16ExecutionEventsService\x12{\n" +
+	"\x14ReportExecutionEvent\x120.obiudo.execution.v1.ReportExecutionEventRequest\x1a1.obiudo.execution.v1.ReportExecutionEventResponseBKZIgithub.com/obiudo-technology/Proto/gen/go/obiudo/execution/v1;executionv1b\x06proto3"
 
 var (
 	file_obiudo_execution_v1_execution_proto_rawDescOnce sync.Once
@@ -1122,48 +1554,60 @@ func file_obiudo_execution_v1_execution_proto_rawDescGZIP() []byte {
 	return file_obiudo_execution_v1_execution_proto_rawDescData
 }
 
-var file_obiudo_execution_v1_execution_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_obiudo_execution_v1_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_obiudo_execution_v1_execution_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_obiudo_execution_v1_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_obiudo_execution_v1_execution_proto_goTypes = []any{
-	(ExecutionStatus)(0),          // 0: obiudo.execution.v1.ExecutionStatus
-	(ExecutionErrorCode)(0),       // 1: obiudo.execution.v1.ExecutionErrorCode
-	(AmountSide)(0),               // 2: obiudo.execution.v1.AmountSide
-	(TransactionType)(0),          // 3: obiudo.execution.v1.TransactionType
-	(*ExecuteRequest)(nil),        // 4: obiudo.execution.v1.ExecuteRequest
-	(*ExecutionError)(nil),        // 5: obiudo.execution.v1.ExecutionError
-	(*ExecuteResponse)(nil),       // 6: obiudo.execution.v1.ExecuteResponse
-	(*GetExecutionRequest)(nil),   // 7: obiudo.execution.v1.GetExecutionRequest
-	(*GetExecutionResponse)(nil),  // 8: obiudo.execution.v1.GetExecutionResponse
-	(*ExecutionRecord)(nil),       // 9: obiudo.execution.v1.ExecutionRecord
-	(*GetQuoteRequest)(nil),       // 10: obiudo.execution.v1.GetQuoteRequest
-	(*GetQuoteResponse)(nil),      // 11: obiudo.execution.v1.GetQuoteResponse
-	(*structpb.Struct)(nil),       // 12: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(ExecutionStatus)(0),                 // 0: obiudo.execution.v1.ExecutionStatus
+	(ExecutionErrorCode)(0),              // 1: obiudo.execution.v1.ExecutionErrorCode
+	(AmountSide)(0),                      // 2: obiudo.execution.v1.AmountSide
+	(TransactionType)(0),                 // 3: obiudo.execution.v1.TransactionType
+	(ReportExecutionEventResult)(0),      // 4: obiudo.execution.v1.ReportExecutionEventResult
+	(*ExecuteRequest)(nil),               // 5: obiudo.execution.v1.ExecuteRequest
+	(*BankAccount)(nil),                  // 6: obiudo.execution.v1.BankAccount
+	(*ExecutionError)(nil),               // 7: obiudo.execution.v1.ExecutionError
+	(*ExecuteResponse)(nil),              // 8: obiudo.execution.v1.ExecuteResponse
+	(*GetExecutionRequest)(nil),          // 9: obiudo.execution.v1.GetExecutionRequest
+	(*GetExecutionResponse)(nil),         // 10: obiudo.execution.v1.GetExecutionResponse
+	(*ExecutionRecord)(nil),              // 11: obiudo.execution.v1.ExecutionRecord
+	(*ExecutionEvent)(nil),               // 12: obiudo.execution.v1.ExecutionEvent
+	(*ReportExecutionEventRequest)(nil),  // 13: obiudo.execution.v1.ReportExecutionEventRequest
+	(*ReportExecutionEventResponse)(nil), // 14: obiudo.execution.v1.ReportExecutionEventResponse
+	(*GetQuoteRequest)(nil),              // 15: obiudo.execution.v1.GetQuoteRequest
+	(*GetQuoteResponse)(nil),             // 16: obiudo.execution.v1.GetQuoteResponse
+	(*structpb.Struct)(nil),              // 17: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil),        // 18: google.protobuf.Timestamp
 }
 var file_obiudo_execution_v1_execution_proto_depIdxs = []int32{
 	3,  // 0: obiudo.execution.v1.ExecuteRequest.transaction_type:type_name -> obiudo.execution.v1.TransactionType
-	12, // 1: obiudo.execution.v1.ExecuteRequest.attributes:type_name -> google.protobuf.Struct
-	1,  // 2: obiudo.execution.v1.ExecutionError.code:type_name -> obiudo.execution.v1.ExecutionErrorCode
-	12, // 3: obiudo.execution.v1.ExecutionError.details:type_name -> google.protobuf.Struct
-	0,  // 4: obiudo.execution.v1.ExecuteResponse.status:type_name -> obiudo.execution.v1.ExecutionStatus
-	12, // 5: obiudo.execution.v1.ExecuteResponse.provider_metadata:type_name -> google.protobuf.Struct
-	5,  // 6: obiudo.execution.v1.ExecuteResponse.error:type_name -> obiudo.execution.v1.ExecutionError
-	9,  // 7: obiudo.execution.v1.GetExecutionResponse.executions:type_name -> obiudo.execution.v1.ExecutionRecord
-	6,  // 8: obiudo.execution.v1.ExecutionRecord.result:type_name -> obiudo.execution.v1.ExecuteResponse
-	13, // 9: obiudo.execution.v1.ExecutionRecord.created_at:type_name -> google.protobuf.Timestamp
-	13, // 10: obiudo.execution.v1.ExecutionRecord.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 11: obiudo.execution.v1.GetQuoteRequest.amount_side:type_name -> obiudo.execution.v1.AmountSide
-	4,  // 12: obiudo.execution.v1.ExecutionService.Execute:input_type -> obiudo.execution.v1.ExecuteRequest
-	7,  // 13: obiudo.execution.v1.ExecutionService.GetExecution:input_type -> obiudo.execution.v1.GetExecutionRequest
-	10, // 14: obiudo.execution.v1.ExecutionService.GetQuote:input_type -> obiudo.execution.v1.GetQuoteRequest
-	6,  // 15: obiudo.execution.v1.ExecutionService.Execute:output_type -> obiudo.execution.v1.ExecuteResponse
-	8,  // 16: obiudo.execution.v1.ExecutionService.GetExecution:output_type -> obiudo.execution.v1.GetExecutionResponse
-	11, // 17: obiudo.execution.v1.ExecutionService.GetQuote:output_type -> obiudo.execution.v1.GetQuoteResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	17, // 1: obiudo.execution.v1.ExecuteRequest.attributes:type_name -> google.protobuf.Struct
+	6,  // 2: obiudo.execution.v1.ExecuteRequest.destination_bank_account:type_name -> obiudo.execution.v1.BankAccount
+	1,  // 3: obiudo.execution.v1.ExecutionError.code:type_name -> obiudo.execution.v1.ExecutionErrorCode
+	17, // 4: obiudo.execution.v1.ExecutionError.details:type_name -> google.protobuf.Struct
+	0,  // 5: obiudo.execution.v1.ExecuteResponse.status:type_name -> obiudo.execution.v1.ExecutionStatus
+	17, // 6: obiudo.execution.v1.ExecuteResponse.provider_metadata:type_name -> google.protobuf.Struct
+	7,  // 7: obiudo.execution.v1.ExecuteResponse.error:type_name -> obiudo.execution.v1.ExecutionError
+	11, // 8: obiudo.execution.v1.GetExecutionResponse.executions:type_name -> obiudo.execution.v1.ExecutionRecord
+	8,  // 9: obiudo.execution.v1.ExecutionRecord.result:type_name -> obiudo.execution.v1.ExecuteResponse
+	18, // 10: obiudo.execution.v1.ExecutionRecord.created_at:type_name -> google.protobuf.Timestamp
+	18, // 11: obiudo.execution.v1.ExecutionRecord.updated_at:type_name -> google.protobuf.Timestamp
+	8,  // 12: obiudo.execution.v1.ExecutionEvent.result:type_name -> obiudo.execution.v1.ExecuteResponse
+	18, // 13: obiudo.execution.v1.ExecutionEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	12, // 14: obiudo.execution.v1.ReportExecutionEventRequest.event:type_name -> obiudo.execution.v1.ExecutionEvent
+	4,  // 15: obiudo.execution.v1.ReportExecutionEventResponse.result:type_name -> obiudo.execution.v1.ReportExecutionEventResult
+	2,  // 16: obiudo.execution.v1.GetQuoteRequest.amount_side:type_name -> obiudo.execution.v1.AmountSide
+	5,  // 17: obiudo.execution.v1.ExecutionService.Execute:input_type -> obiudo.execution.v1.ExecuteRequest
+	9,  // 18: obiudo.execution.v1.ExecutionService.GetExecution:input_type -> obiudo.execution.v1.GetExecutionRequest
+	15, // 19: obiudo.execution.v1.ExecutionService.GetQuote:input_type -> obiudo.execution.v1.GetQuoteRequest
+	13, // 20: obiudo.execution.v1.ExecutionEventsService.ReportExecutionEvent:input_type -> obiudo.execution.v1.ReportExecutionEventRequest
+	8,  // 21: obiudo.execution.v1.ExecutionService.Execute:output_type -> obiudo.execution.v1.ExecuteResponse
+	10, // 22: obiudo.execution.v1.ExecutionService.GetExecution:output_type -> obiudo.execution.v1.GetExecutionResponse
+	16, // 23: obiudo.execution.v1.ExecutionService.GetQuote:output_type -> obiudo.execution.v1.GetQuoteResponse
+	14, // 24: obiudo.execution.v1.ExecutionEventsService.ReportExecutionEvent:output_type -> obiudo.execution.v1.ReportExecutionEventResponse
+	21, // [21:25] is the sub-list for method output_type
+	17, // [17:21] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_obiudo_execution_v1_execution_proto_init() }
@@ -1171,19 +1615,21 @@ func file_obiudo_execution_v1_execution_proto_init() {
 	if File_obiudo_execution_v1_execution_proto != nil {
 		return
 	}
-	file_obiudo_execution_v1_execution_proto_msgTypes[3].OneofWrappers = []any{
+	file_obiudo_execution_v1_execution_proto_msgTypes[4].OneofWrappers = []any{
 		(*GetExecutionRequest_IntentId)(nil),
 		(*GetExecutionRequest_IdempotencyKey)(nil),
+		(*GetExecutionRequest_ProviderReference)(nil),
+		(*GetExecutionRequest_QuoteId)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_obiudo_execution_v1_execution_proto_rawDesc), len(file_obiudo_execution_v1_execution_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   8,
+			NumEnums:      5,
+			NumMessages:   12,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_obiudo_execution_v1_execution_proto_goTypes,
 		DependencyIndexes: file_obiudo_execution_v1_execution_proto_depIdxs,

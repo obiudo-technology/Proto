@@ -223,3 +223,136 @@ var ExecutionService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "obiudo/execution/v1/execution.proto",
 }
+
+const (
+	ExecutionEventsService_ReportExecutionEvent_FullMethodName = "/obiudo.execution.v1.ExecutionEventsService/ReportExecutionEvent"
+)
+
+// ExecutionEventsServiceClient is the client API for ExecutionEventsService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ExecutionEventsService is hosted by obiudo-core and called by
+// obiudo-processor. When an execution that Execute answered PENDING reaches
+// its final outcome, the provider tells the processor (a verified webhook,
+// signature first), and the processor reports it here. The processor keeps
+// no record of it: Core is the book of record.
+type ExecutionEventsServiceClient interface {
+	// ReportExecutionEvent asks Core to record the final outcome of one
+	// execution. Core must make it idempotent on (provider, event_id): the same
+	// event can arrive more than once, from a webhook redelivery. An event can
+	// also arrive before Core has stored Execute's own answer, so Core matches
+	// it on idempotency_key, not on provider_reference.
+	//
+	// Any OK answer is an acknowledgement, including DUPLICATE and
+	// HELD_FOR_REVIEW. Any error status means Core did not record it, and the
+	// processor makes the provider send it again.
+	ReportExecutionEvent(ctx context.Context, in *ReportExecutionEventRequest, opts ...grpc.CallOption) (*ReportExecutionEventResponse, error)
+}
+
+type executionEventsServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewExecutionEventsServiceClient(cc grpc.ClientConnInterface) ExecutionEventsServiceClient {
+	return &executionEventsServiceClient{cc}
+}
+
+func (c *executionEventsServiceClient) ReportExecutionEvent(ctx context.Context, in *ReportExecutionEventRequest, opts ...grpc.CallOption) (*ReportExecutionEventResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportExecutionEventResponse)
+	err := c.cc.Invoke(ctx, ExecutionEventsService_ReportExecutionEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ExecutionEventsServiceServer is the server API for ExecutionEventsService service.
+// All implementations must embed UnimplementedExecutionEventsServiceServer
+// for forward compatibility.
+//
+// ExecutionEventsService is hosted by obiudo-core and called by
+// obiudo-processor. When an execution that Execute answered PENDING reaches
+// its final outcome, the provider tells the processor (a verified webhook,
+// signature first), and the processor reports it here. The processor keeps
+// no record of it: Core is the book of record.
+type ExecutionEventsServiceServer interface {
+	// ReportExecutionEvent asks Core to record the final outcome of one
+	// execution. Core must make it idempotent on (provider, event_id): the same
+	// event can arrive more than once, from a webhook redelivery. An event can
+	// also arrive before Core has stored Execute's own answer, so Core matches
+	// it on idempotency_key, not on provider_reference.
+	//
+	// Any OK answer is an acknowledgement, including DUPLICATE and
+	// HELD_FOR_REVIEW. Any error status means Core did not record it, and the
+	// processor makes the provider send it again.
+	ReportExecutionEvent(context.Context, *ReportExecutionEventRequest) (*ReportExecutionEventResponse, error)
+	mustEmbedUnimplementedExecutionEventsServiceServer()
+}
+
+// UnimplementedExecutionEventsServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedExecutionEventsServiceServer struct{}
+
+func (UnimplementedExecutionEventsServiceServer) ReportExecutionEvent(context.Context, *ReportExecutionEventRequest) (*ReportExecutionEventResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportExecutionEvent not implemented")
+}
+func (UnimplementedExecutionEventsServiceServer) mustEmbedUnimplementedExecutionEventsServiceServer() {
+}
+func (UnimplementedExecutionEventsServiceServer) testEmbeddedByValue() {}
+
+// UnsafeExecutionEventsServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ExecutionEventsServiceServer will
+// result in compilation errors.
+type UnsafeExecutionEventsServiceServer interface {
+	mustEmbedUnimplementedExecutionEventsServiceServer()
+}
+
+func RegisterExecutionEventsServiceServer(s grpc.ServiceRegistrar, srv ExecutionEventsServiceServer) {
+	// If the following call panics, it indicates UnimplementedExecutionEventsServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ExecutionEventsService_ServiceDesc, srv)
+}
+
+func _ExecutionEventsService_ReportExecutionEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportExecutionEventRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExecutionEventsServiceServer).ReportExecutionEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExecutionEventsService_ReportExecutionEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExecutionEventsServiceServer).ReportExecutionEvent(ctx, req.(*ReportExecutionEventRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// ExecutionEventsService_ServiceDesc is the grpc.ServiceDesc for ExecutionEventsService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ExecutionEventsService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "obiudo.execution.v1.ExecutionEventsService",
+	HandlerType: (*ExecutionEventsServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ReportExecutionEvent",
+			Handler:    _ExecutionEventsService_ReportExecutionEvent_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "obiudo/execution/v1/execution.proto",
+}
