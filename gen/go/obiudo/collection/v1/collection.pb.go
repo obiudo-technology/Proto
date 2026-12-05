@@ -368,8 +368,13 @@ type Deposit struct {
 	// The bank's reference for the transfer, for support. Not used for
 	// dedupe.
 	PaymentReference string `protobuf:"bytes,10,opt,name=payment_reference,json=paymentReference,proto3" json:"payment_reference,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Who sent the money, as the provider reports it. Unset when the provider
+	// did not say: Bitnob includes it in its deposit webhook but not in its
+	// transaction listing, so a deposit found by ListDeposits has none.
+	// Personal data: never logged.
+	Sender        *Sender `protobuf:"bytes,11,opt,name=sender,proto3" json:"sender,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Deposit) Reset() {
@@ -472,6 +477,90 @@ func (x *Deposit) GetPaymentReference() string {
 	return ""
 }
 
+func (x *Deposit) GetSender() *Sender {
+	if x != nil {
+		return x.Sender
+	}
+	return nil
+}
+
+// Sender is the person or business that paid into a collection account, as
+// the provider reports it. Any field may be empty when the provider left it
+// out; none is used for matching or dedupe.
+type Sender struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name on the paying bank account, as the paying bank sent it.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The paying bank's name, e.g. "OPAY DIGITAL SERVICES LIMITED".
+	BankName string `protobuf:"bytes,2,opt,name=bank_name,json=bankName,proto3" json:"bank_name,omitempty"`
+	// The paying account's number (a 10-digit NUBAN in Nigeria). The
+	// receiver decides how much of it to keep.
+	AccountNumber string `protobuf:"bytes,3,opt,name=account_number,json=accountNumber,proto3" json:"account_number,omitempty"`
+	// The interbank session id of the transfer (NIBSS in Nigeria): the
+	// reference a bank or the provider's support uses to trace it.
+	SessionId     string `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Sender) Reset() {
+	*x = Sender{}
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Sender) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Sender) ProtoMessage() {}
+
+func (x *Sender) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Sender.ProtoReflect.Descriptor instead.
+func (*Sender) Descriptor() ([]byte, []int) {
+	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Sender) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Sender) GetBankName() string {
+	if x != nil {
+		return x.BankName
+	}
+	return ""
+}
+
+func (x *Sender) GetAccountNumber() string {
+	if x != nil {
+		return x.AccountNumber
+	}
+	return ""
+}
+
+func (x *Sender) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
 type RecordDepositRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Deposit       *Deposit               `protobuf:"bytes,1,opt,name=deposit,proto3" json:"deposit,omitempty"`
@@ -481,7 +570,7 @@ type RecordDepositRequest struct {
 
 func (x *RecordDepositRequest) Reset() {
 	*x = RecordDepositRequest{}
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[4]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +582,7 @@ func (x *RecordDepositRequest) String() string {
 func (*RecordDepositRequest) ProtoMessage() {}
 
 func (x *RecordDepositRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[4]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +595,7 @@ func (x *RecordDepositRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordDepositRequest.ProtoReflect.Descriptor instead.
 func (*RecordDepositRequest) Descriptor() ([]byte, []int) {
-	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{4}
+	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RecordDepositRequest) GetDeposit() *Deposit {
@@ -527,7 +616,7 @@ type RecordDepositResponse struct {
 
 func (x *RecordDepositResponse) Reset() {
 	*x = RecordDepositResponse{}
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[5]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -539,7 +628,7 @@ func (x *RecordDepositResponse) String() string {
 func (*RecordDepositResponse) ProtoMessage() {}
 
 func (x *RecordDepositResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[5]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -552,7 +641,7 @@ func (x *RecordDepositResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordDepositResponse.ProtoReflect.Descriptor instead.
 func (*RecordDepositResponse) Descriptor() ([]byte, []int) {
-	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{5}
+	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RecordDepositResponse) GetResult() RecordDepositResult {
@@ -588,7 +677,7 @@ type ListDepositsRequest struct {
 
 func (x *ListDepositsRequest) Reset() {
 	*x = ListDepositsRequest{}
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[6]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -600,7 +689,7 @@ func (x *ListDepositsRequest) String() string {
 func (*ListDepositsRequest) ProtoMessage() {}
 
 func (x *ListDepositsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[6]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -613,7 +702,7 @@ func (x *ListDepositsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDepositsRequest.ProtoReflect.Descriptor instead.
 func (*ListDepositsRequest) Descriptor() ([]byte, []int) {
-	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{6}
+	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListDepositsRequest) GetProviderAccountId() string {
@@ -664,7 +753,7 @@ type ListDepositsResponse struct {
 
 func (x *ListDepositsResponse) Reset() {
 	*x = ListDepositsResponse{}
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[7]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -676,7 +765,7 @@ func (x *ListDepositsResponse) String() string {
 func (*ListDepositsResponse) ProtoMessage() {}
 
 func (x *ListDepositsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[7]
+	mi := &file_obiudo_collection_v1_collection_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -689,7 +778,7 @@ func (x *ListDepositsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDepositsResponse.ProtoReflect.Descriptor instead.
 func (*ListDepositsResponse) Descriptor() ([]byte, []int) {
-	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{7}
+	return file_obiudo_collection_v1_collection_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListDepositsResponse) GetDeposits() []*Deposit {
@@ -731,7 +820,7 @@ const file_obiudo_collection_v1_collection_proto_rawDesc = "" +
 	"\x0eaccount_number\x18\x04 \x01(\tR\raccountNumber\x12!\n" +
 	"\faccount_name\x18\x05 \x01(\tR\vaccountName\x12\x1b\n" +
 	"\tbank_name\x18\x06 \x01(\tR\bbankName\x12\x1a\n" +
-	"\bcurrency\x18\a \x01(\tR\bcurrency\"\xa0\x03\n" +
+	"\bcurrency\x18\a \x01(\tR\bcurrency\"\xd6\x03\n" +
 	"\aDeposit\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x126\n" +
 	"\x17provider_transaction_id\x18\x02 \x01(\tR\x15providerTransactionId\x12*\n" +
@@ -745,7 +834,14 @@ const file_obiudo_collection_v1_collection_proto_rawDesc = "" +
 	"\voccurred_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"occurredAt\x12+\n" +
 	"\x11payment_reference\x18\n" +
-	" \x01(\tR\x10paymentReference\"O\n" +
+	" \x01(\tR\x10paymentReference\x124\n" +
+	"\x06sender\x18\v \x01(\v2\x1c.obiudo.collection.v1.SenderR\x06sender\"\x7f\n" +
+	"\x06Sender\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
+	"\tbank_name\x18\x02 \x01(\tR\bbankName\x12%\n" +
+	"\x0eaccount_number\x18\x03 \x01(\tR\raccountNumber\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x04 \x01(\tR\tsessionId\"O\n" +
 	"\x14RecordDepositRequest\x127\n" +
 	"\adeposit\x18\x01 \x01(\v2\x1d.obiudo.collection.v1.DepositR\adeposit\"\x7f\n" +
 	"\x15RecordDepositResponse\x12A\n" +
@@ -785,38 +881,40 @@ func file_obiudo_collection_v1_collection_proto_rawDescGZIP() []byte {
 }
 
 var file_obiudo_collection_v1_collection_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_obiudo_collection_v1_collection_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_obiudo_collection_v1_collection_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_obiudo_collection_v1_collection_proto_goTypes = []any{
 	(RecordDepositResult)(0),         // 0: obiudo.collection.v1.RecordDepositResult
 	(*Identity)(nil),                 // 1: obiudo.collection.v1.Identity
 	(*ProvisionAccountRequest)(nil),  // 2: obiudo.collection.v1.ProvisionAccountRequest
 	(*ProvisionAccountResponse)(nil), // 3: obiudo.collection.v1.ProvisionAccountResponse
 	(*Deposit)(nil),                  // 4: obiudo.collection.v1.Deposit
-	(*RecordDepositRequest)(nil),     // 5: obiudo.collection.v1.RecordDepositRequest
-	(*RecordDepositResponse)(nil),    // 6: obiudo.collection.v1.RecordDepositResponse
-	(*ListDepositsRequest)(nil),      // 7: obiudo.collection.v1.ListDepositsRequest
-	(*ListDepositsResponse)(nil),     // 8: obiudo.collection.v1.ListDepositsResponse
-	(*timestamppb.Timestamp)(nil),    // 9: google.protobuf.Timestamp
+	(*Sender)(nil),                   // 5: obiudo.collection.v1.Sender
+	(*RecordDepositRequest)(nil),     // 6: obiudo.collection.v1.RecordDepositRequest
+	(*RecordDepositResponse)(nil),    // 7: obiudo.collection.v1.RecordDepositResponse
+	(*ListDepositsRequest)(nil),      // 8: obiudo.collection.v1.ListDepositsRequest
+	(*ListDepositsResponse)(nil),     // 9: obiudo.collection.v1.ListDepositsResponse
+	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
 }
 var file_obiudo_collection_v1_collection_proto_depIdxs = []int32{
 	1,  // 0: obiudo.collection.v1.ProvisionAccountRequest.identity:type_name -> obiudo.collection.v1.Identity
-	9,  // 1: obiudo.collection.v1.Deposit.occurred_at:type_name -> google.protobuf.Timestamp
-	4,  // 2: obiudo.collection.v1.RecordDepositRequest.deposit:type_name -> obiudo.collection.v1.Deposit
-	0,  // 3: obiudo.collection.v1.RecordDepositResponse.result:type_name -> obiudo.collection.v1.RecordDepositResult
-	9,  // 4: obiudo.collection.v1.ListDepositsRequest.from:type_name -> google.protobuf.Timestamp
-	9,  // 5: obiudo.collection.v1.ListDepositsRequest.to:type_name -> google.protobuf.Timestamp
-	4,  // 6: obiudo.collection.v1.ListDepositsResponse.deposits:type_name -> obiudo.collection.v1.Deposit
-	2,  // 7: obiudo.collection.v1.CollectionService.ProvisionAccount:input_type -> obiudo.collection.v1.ProvisionAccountRequest
-	7,  // 8: obiudo.collection.v1.CollectionService.ListDeposits:input_type -> obiudo.collection.v1.ListDepositsRequest
-	5,  // 9: obiudo.collection.v1.CollectionEventsService.RecordDeposit:input_type -> obiudo.collection.v1.RecordDepositRequest
-	3,  // 10: obiudo.collection.v1.CollectionService.ProvisionAccount:output_type -> obiudo.collection.v1.ProvisionAccountResponse
-	8,  // 11: obiudo.collection.v1.CollectionService.ListDeposits:output_type -> obiudo.collection.v1.ListDepositsResponse
-	6,  // 12: obiudo.collection.v1.CollectionEventsService.RecordDeposit:output_type -> obiudo.collection.v1.RecordDepositResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	10, // 1: obiudo.collection.v1.Deposit.occurred_at:type_name -> google.protobuf.Timestamp
+	5,  // 2: obiudo.collection.v1.Deposit.sender:type_name -> obiudo.collection.v1.Sender
+	4,  // 3: obiudo.collection.v1.RecordDepositRequest.deposit:type_name -> obiudo.collection.v1.Deposit
+	0,  // 4: obiudo.collection.v1.RecordDepositResponse.result:type_name -> obiudo.collection.v1.RecordDepositResult
+	10, // 5: obiudo.collection.v1.ListDepositsRequest.from:type_name -> google.protobuf.Timestamp
+	10, // 6: obiudo.collection.v1.ListDepositsRequest.to:type_name -> google.protobuf.Timestamp
+	4,  // 7: obiudo.collection.v1.ListDepositsResponse.deposits:type_name -> obiudo.collection.v1.Deposit
+	2,  // 8: obiudo.collection.v1.CollectionService.ProvisionAccount:input_type -> obiudo.collection.v1.ProvisionAccountRequest
+	8,  // 9: obiudo.collection.v1.CollectionService.ListDeposits:input_type -> obiudo.collection.v1.ListDepositsRequest
+	6,  // 10: obiudo.collection.v1.CollectionEventsService.RecordDeposit:input_type -> obiudo.collection.v1.RecordDepositRequest
+	3,  // 11: obiudo.collection.v1.CollectionService.ProvisionAccount:output_type -> obiudo.collection.v1.ProvisionAccountResponse
+	9,  // 12: obiudo.collection.v1.CollectionService.ListDeposits:output_type -> obiudo.collection.v1.ListDepositsResponse
+	7,  // 13: obiudo.collection.v1.CollectionEventsService.RecordDeposit:output_type -> obiudo.collection.v1.RecordDepositResponse
+	11, // [11:14] is the sub-list for method output_type
+	8,  // [8:11] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_obiudo_collection_v1_collection_proto_init() }
@@ -830,7 +928,7 @@ func file_obiudo_collection_v1_collection_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_obiudo_collection_v1_collection_proto_rawDesc), len(file_obiudo_collection_v1_collection_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

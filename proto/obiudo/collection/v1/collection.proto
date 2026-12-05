@@ -124,6 +124,27 @@ message Deposit {
   // The bank's reference for the transfer, for support. Not used for
   // dedupe.
   string payment_reference = 10;
+  // Who sent the money, as the provider reports it. Unset when the provider
+  // did not say: Bitnob includes it in its deposit webhook but not in its
+  // transaction listing, so a deposit found by ListDeposits has none.
+  // Personal data: never logged.
+  Sender sender = 11;
+}
+
+// Sender is the person or business that paid into a collection account, as
+// the provider reports it. Any field may be empty when the provider left it
+// out; none is used for matching or dedupe.
+message Sender {
+  // The name on the paying bank account, as the paying bank sent it.
+  string name = 1;
+  // The paying bank's name, e.g. "OPAY DIGITAL SERVICES LIMITED".
+  string bank_name = 2;
+  // The paying account's number (a 10-digit NUBAN in Nigeria). The
+  // receiver decides how much of it to keep.
+  string account_number = 3;
+  // The interbank session id of the transfer (NIBSS in Nigeria): the
+  // reference a bank or the provider's support uses to trace it.
+  string session_id = 4;
 }
 
 message RecordDepositRequest {

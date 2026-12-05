@@ -4,7 +4,7 @@ The gRPC contract between `obiudo-core` (NestJS) and `obiudo-processor` (Go).
 
 - **Sources:**
   - `proto/obiudo/execution/v1/execution.proto`: moving money on payment rails. `ExecutionService` (hosted by the processor: `Execute`, `GetExecution`, `GetQuote`) and, since `v0.6.0`, `ExecutionEventsService` (hosted by Core: `ReportExecutionEvent`, the final outcome of a payout).
-  - `proto/obiudo/collection/v1/collection.proto` (since `v0.5.0`): NGN collection. `CollectionService` (hosted by the processor: `ProvisionAccount`, `ListDeposits`) and `CollectionEventsService` (hosted by Core: `RecordDeposit`).
+  - `proto/obiudo/collection/v1/collection.proto` (since `v0.5.0`): NGN collection. `CollectionService` (hosted by the processor: `ProvisionAccount`, `ListDeposits`) and `CollectionEventsService` (hosted by Core: `RecordDeposit`); since `v0.7.0`, a `Deposit` can carry its `Sender` (name, bank, account number, interbank session id) when the provider reports it.
   - `proto/obiudo/payout/v1/payout.proto` (since `v0.6.0`): bank accounts for payouts. `BankDirectoryService` (hosted by the processor: `ListBanks`, `LookupBankAccount`).
 - **Go:** generated into `gen/go/` and committed. Import `github.com/obiudo-technology/Proto/gen/go/obiudo/<area>/v1` for `execution` (package `executionv1`), `collection` (`collectionv1`) and `payout` (`payoutv1`).
 - **TypeScript (Core):** loads the `.proto` at runtime. Install with `"obiudo-proto": "github:obiudo-technology/Proto#<tag>"`.
