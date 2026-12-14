@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	BankDirectoryService_ListBanks_FullMethodName         = "/obiudo.payout.v1.BankDirectoryService/ListBanks"
 	BankDirectoryService_LookupBankAccount_FullMethodName = "/obiudo.payout.v1.BankDirectoryService/LookupBankAccount"
+	BankDirectoryService_GetPayoutForm_FullMethodName     = "/obiudo.payout.v1.BankDirectoryService/GetPayoutForm"
 )
 
 // BankDirectoryServiceClient is the client API for BankDirectoryService service.
@@ -28,10 +29,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // BankDirectoryService is hosted by obiudo-processor and called by
-// obiudo-core. It answers questions about bank accounts money can be paid
-// out to, through the processor's active payout provider (Bitnob at launch):
-// which banks exist, and whose name is on an account. It moves no money,
-// keeps no records, and every call is safe to retry.
+// obiudo-core. It answers questions about where money can be paid out to,
+// through the processor's active payout provider (Bitnob at launch): which
+// banks exist, whose name is on an account, and what a payout to a country
+// needs. It moves no money, keeps no records, and every call is safe to
+// retry.
 type BankDirectoryServiceClient interface {
 	// ListBanks returns the banks the provider can pay out to in one country.
 	//
@@ -55,6 +57,23 @@ type BankDirectoryServiceClient interface {
 	//	UNAVAILABLE: the provider or the bank did not answer. Retry later.
 	//	UNIMPLEMENTED: no payout provider is configured.
 	LookupBankAccount(ctx context.Context, in *LookupBankAccountRequest, opts ...grpc.CallOption) (*LookupBankAccountResponse, error)
+	// GetPayoutForm returns the provider's payout form for one country: every
+	// payout method it offers there (bank, mobile money, a Kenyan paybill or
+	// till, US ACH, wire or FedNow), with the fields each one needs, their
+	// rules, the choices (networks, banks, states), the limits and the delivery
+	// time. Core uses it to show the trader the right form and to check a
+	// recipient before a deal; the filled-in form travels as
+	// obiudo.execution.v1.PayoutRecipient. The form is the provider's live one,
+	// so a method the provider adds or removes shows up without a contract
+	// change.
+	//
+	// Errors (gRPC status):
+	//
+	//	INVALID_ARGUMENT: country is missing or malformed.
+	//	NOT_FOUND: the provider doesn't pay out to this country.
+	//	UNAVAILABLE: the provider did not answer. Retry later.
+	//	UNIMPLEMENTED: no payout provider is configured.
+	GetPayoutForm(ctx context.Context, in *GetPayoutFormRequest, opts ...grpc.CallOption) (*GetPayoutFormResponse, error)
 }
 
 type bankDirectoryServiceClient struct {
@@ -85,15 +104,26 @@ func (c *bankDirectoryServiceClient) LookupBankAccount(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *bankDirectoryServiceClient) GetPayoutForm(ctx context.Context, in *GetPayoutFormRequest, opts ...grpc.CallOption) (*GetPayoutFormResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPayoutFormResponse)
+	err := c.cc.Invoke(ctx, BankDirectoryService_GetPayoutForm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BankDirectoryServiceServer is the server API for BankDirectoryService service.
 // All implementations must embed UnimplementedBankDirectoryServiceServer
 // for forward compatibility.
 //
 // BankDirectoryService is hosted by obiudo-processor and called by
-// obiudo-core. It answers questions about bank accounts money can be paid
-// out to, through the processor's active payout provider (Bitnob at launch):
-// which banks exist, and whose name is on an account. It moves no money,
-// keeps no records, and every call is safe to retry.
+// obiudo-core. It answers questions about where money can be paid out to,
+// through the processor's active payout provider (Bitnob at launch): which
+// banks exist, whose name is on an account, and what a payout to a country
+// needs. It moves no money, keeps no records, and every call is safe to
+// retry.
 type BankDirectoryServiceServer interface {
 	// ListBanks returns the banks the provider can pay out to in one country.
 	//
@@ -117,6 +147,23 @@ type BankDirectoryServiceServer interface {
 	//	UNAVAILABLE: the provider or the bank did not answer. Retry later.
 	//	UNIMPLEMENTED: no payout provider is configured.
 	LookupBankAccount(context.Context, *LookupBankAccountRequest) (*LookupBankAccountResponse, error)
+	// GetPayoutForm returns the provider's payout form for one country: every
+	// payout method it offers there (bank, mobile money, a Kenyan paybill or
+	// till, US ACH, wire or FedNow), with the fields each one needs, their
+	// rules, the choices (networks, banks, states), the limits and the delivery
+	// time. Core uses it to show the trader the right form and to check a
+	// recipient before a deal; the filled-in form travels as
+	// obiudo.execution.v1.PayoutRecipient. The form is the provider's live one,
+	// so a method the provider adds or removes shows up without a contract
+	// change.
+	//
+	// Errors (gRPC status):
+	//
+	//	INVALID_ARGUMENT: country is missing or malformed.
+	//	NOT_FOUND: the provider doesn't pay out to this country.
+	//	UNAVAILABLE: the provider did not answer. Retry later.
+	//	UNIMPLEMENTED: no payout provider is configured.
+	GetPayoutForm(context.Context, *GetPayoutFormRequest) (*GetPayoutFormResponse, error)
 	mustEmbedUnimplementedBankDirectoryServiceServer()
 }
 
@@ -132,6 +179,9 @@ func (UnimplementedBankDirectoryServiceServer) ListBanks(context.Context, *ListB
 }
 func (UnimplementedBankDirectoryServiceServer) LookupBankAccount(context.Context, *LookupBankAccountRequest) (*LookupBankAccountResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LookupBankAccount not implemented")
+}
+func (UnimplementedBankDirectoryServiceServer) GetPayoutForm(context.Context, *GetPayoutFormRequest) (*GetPayoutFormResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPayoutForm not implemented")
 }
 func (UnimplementedBankDirectoryServiceServer) mustEmbedUnimplementedBankDirectoryServiceServer() {}
 func (UnimplementedBankDirectoryServiceServer) testEmbeddedByValue()                              {}
@@ -190,6 +240,24 @@ func _BankDirectoryService_LookupBankAccount_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BankDirectoryService_GetPayoutForm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPayoutFormRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BankDirectoryServiceServer).GetPayoutForm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BankDirectoryService_GetPayoutForm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BankDirectoryServiceServer).GetPayoutForm(ctx, req.(*GetPayoutFormRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BankDirectoryService_ServiceDesc is the grpc.ServiceDesc for BankDirectoryService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -204,6 +272,10 @@ var BankDirectoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LookupBankAccount",
 			Handler:    _BankDirectoryService_LookupBankAccount_Handler,
+		},
+		{
+			MethodName: "GetPayoutForm",
+			Handler:    _BankDirectoryService_GetPayoutForm_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

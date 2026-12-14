@@ -316,6 +316,633 @@ func (x *LookupBankAccountResponse) GetVerified() bool {
 	return false
 }
 
+type GetPayoutFormRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ISO 3166-1 alpha-2 country, e.g. "GH". Required.
+	Country       string `protobuf:"bytes,1,opt,name=country,proto3" json:"country,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPayoutFormRequest) Reset() {
+	*x = GetPayoutFormRequest{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPayoutFormRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPayoutFormRequest) ProtoMessage() {}
+
+func (x *GetPayoutFormRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPayoutFormRequest.ProtoReflect.Descriptor instead.
+func (*GetPayoutFormRequest) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetPayoutFormRequest) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+type GetPayoutFormResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The provider that answered, e.g. "bitnob".
+	Provider string `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	// The country asked for, e.g. "GH".
+	Country string `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
+	// The country's display name, e.g. "Ghana".
+	CountryName string `protobuf:"bytes,3,opt,name=country_name,json=countryName,proto3" json:"country_name,omitempty"`
+	// The country's telephone code without "+", e.g. "233". Can be empty.
+	DialCode string `protobuf:"bytes,4,opt,name=dial_code,json=dialCode,proto3" json:"dial_code,omitempty"`
+	// Every payout method the provider offers in the country, in a stable
+	// order (by destination_type). A method the provider has paused may still
+	// be listed; its quote is refused.
+	Methods       []*PayoutMethod `protobuf:"bytes,5,rep,name=methods,proto3" json:"methods,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPayoutFormResponse) Reset() {
+	*x = GetPayoutFormResponse{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPayoutFormResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPayoutFormResponse) ProtoMessage() {}
+
+func (x *GetPayoutFormResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPayoutFormResponse.ProtoReflect.Descriptor instead.
+func (*GetPayoutFormResponse) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetPayoutFormResponse) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *GetPayoutFormResponse) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *GetPayoutFormResponse) GetCountryName() string {
+	if x != nil {
+		return x.CountryName
+	}
+	return ""
+}
+
+func (x *GetPayoutFormResponse) GetDialCode() string {
+	if x != nil {
+		return x.DialCode
+	}
+	return ""
+}
+
+func (x *GetPayoutFormResponse) GetMethods() []*PayoutMethod {
+	if x != nil {
+		return x.Methods
+	}
+	return nil
+}
+
+// PayoutMethod is one way of paying out in a country, and its form.
+type PayoutMethod struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The provider's name for the method, e.g. "mobile_money", "bank",
+	// "paybill", "paytill", "ach", "wire", "fednow". This is
+	// PayoutRecipient.destination_type and GetQuoteRequest.destination_type.
+	DestinationType string `protobuf:"bytes,1,opt,name=destination_type,json=destinationType,proto3" json:"destination_type,omitempty"`
+	// The method's display name, e.g. "Mobile Money".
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// ISO-4217 currency the recipient is paid in, e.g. "GHS". Empty when the
+	// provider stated no limits for the method.
+	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
+	// The smallest and largest single payout, in minor units of currency.
+	// Zero when the provider stated none.
+	MinMinor int64 `protobuf:"varint,4,opt,name=min_minor,json=minMinor,proto3" json:"min_minor,omitempty"`
+	MaxMinor int64 `protobuf:"varint,5,opt,name=max_minor,json=maxMinor,proto3" json:"max_minor,omitempty"`
+	// How long the provider says delivery takes, as its text, e.g. "Instant"
+	// or "Same day". Can be empty.
+	DeliveryEstimate string `protobuf:"bytes,6,opt,name=delivery_estimate,json=deliveryEstimate,proto3" json:"delivery_estimate,omitempty"`
+	// The fields the method needs, in the provider's order.
+	Fields []*FormField `protobuf:"bytes,7,rep,name=fields,proto3" json:"fields,omitempty"`
+	// The banks to choose from, for a field whose options_ref is "banks".
+	// Empty when the method has no bank choice.
+	Banks []*Bank `protobuf:"bytes,8,rep,name=banks,proto3" json:"banks,omitempty"`
+	// The fields the provider can check against the recipient's institution
+	// (e.g. "network" and "account_number"). Empty when it checks nothing.
+	LookupFields []string `protobuf:"bytes,9,rep,name=lookup_fields,json=lookupFields,proto3" json:"lookup_fields,omitempty"`
+	// The fields the provider shows on a receipt. Can be empty.
+	ReceiptFields []string `protobuf:"bytes,10,rep,name=receipt_fields,json=receiptFields,proto3" json:"receipt_fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PayoutMethod) Reset() {
+	*x = PayoutMethod{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayoutMethod) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayoutMethod) ProtoMessage() {}
+
+func (x *PayoutMethod) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayoutMethod.ProtoReflect.Descriptor instead.
+func (*PayoutMethod) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PayoutMethod) GetDestinationType() string {
+	if x != nil {
+		return x.DestinationType
+	}
+	return ""
+}
+
+func (x *PayoutMethod) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *PayoutMethod) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *PayoutMethod) GetMinMinor() int64 {
+	if x != nil {
+		return x.MinMinor
+	}
+	return 0
+}
+
+func (x *PayoutMethod) GetMaxMinor() int64 {
+	if x != nil {
+		return x.MaxMinor
+	}
+	return 0
+}
+
+func (x *PayoutMethod) GetDeliveryEstimate() string {
+	if x != nil {
+		return x.DeliveryEstimate
+	}
+	return ""
+}
+
+func (x *PayoutMethod) GetFields() []*FormField {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *PayoutMethod) GetBanks() []*Bank {
+	if x != nil {
+		return x.Banks
+	}
+	return nil
+}
+
+func (x *PayoutMethod) GetLookupFields() []string {
+	if x != nil {
+		return x.LookupFields
+	}
+	return nil
+}
+
+func (x *PayoutMethod) GetReceiptFields() []string {
+	if x != nil {
+		return x.ReceiptFields
+	}
+	return nil
+}
+
+// FormField is one field of a payout form, or a section of fields.
+type FormField struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The field's key, e.g. "account_number", "network", "sender". The value
+	// goes in PayoutRecipient.fields under this key (or "<section>.<key>"
+	// inside a section).
+	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// The display label, e.g. "Account Number".
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// How to show it, as the provider names it: "text", "select", "phone",
+	// "date", "country_select", "fieldset" (a section: fields holds its
+	// fields) or "variant_fieldset" (a section whose fields depend on a choice:
+	// variant_key and variants).
+	Component string `protobuf:"bytes,3,opt,name=component,proto3" json:"component,omitempty"`
+	// The value's type as the provider names it: "string", "group" (a
+	// section) or "variant" (a variant section).
+	Type string `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	// true when the field must always be filled. A field can also become
+	// required by required_when.
+	Required bool `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
+	// Conditions under which the field becomes required even when required is
+	// false. Any one matching is enough.
+	RequiredWhen []*FieldCondition `protobuf:"bytes,6,rep,name=required_when,json=requiredWhen,proto3" json:"required_when,omitempty"`
+	// A regular expression the value must match, as the provider wrote it.
+	// Empty when there is none.
+	Pattern string `protobuf:"bytes,7,opt,name=pattern,proto3" json:"pattern,omitempty"`
+	// Help text, e.g. "Ghanaian phone number (e.g. 0241234567)". Can be empty.
+	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
+	// An example value to show in an empty field. Can be empty.
+	Placeholder string `protobuf:"bytes,9,opt,name=placeholder,proto3" json:"placeholder,omitempty"`
+	// The value's length limits in characters. Zero when not stated.
+	MinLength uint32 `protobuf:"varint,10,opt,name=min_length,json=minLength,proto3" json:"min_length,omitempty"`
+	MaxLength uint32 `protobuf:"varint,11,opt,name=max_length,json=maxLength,proto3" json:"max_length,omitempty"`
+	// The choices for a select, in the provider's order.
+	Options []*FieldOption `protobuf:"bytes,12,rep,name=options,proto3" json:"options,omitempty"`
+	// Where a select's choices come from when they aren't all in options, as
+	// the provider names it, e.g. "banks" (PayoutMethod.banks). Can be empty.
+	OptionsRef string `protobuf:"bytes,13,opt,name=options_ref,json=optionsRef,proto3" json:"options_ref,omitempty"`
+	// The fields of a "fieldset" section.
+	Fields []*FormField `protobuf:"bytes,14,rep,name=fields,proto3" json:"fields,omitempty"`
+	// For a "variant_fieldset": the key under which the chosen variant's value
+	// is stored (e.g. "type", giving "sender.type"), and the variants.
+	VariantKey    string         `protobuf:"bytes,15,opt,name=variant_key,json=variantKey,proto3" json:"variant_key,omitempty"`
+	Variants      []*FormVariant `protobuf:"bytes,16,rep,name=variants,proto3" json:"variants,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormField) Reset() {
+	*x = FormField{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormField) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormField) ProtoMessage() {}
+
+func (x *FormField) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormField.ProtoReflect.Descriptor instead.
+func (*FormField) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *FormField) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *FormField) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *FormField) GetComponent() string {
+	if x != nil {
+		return x.Component
+	}
+	return ""
+}
+
+func (x *FormField) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *FormField) GetRequired() bool {
+	if x != nil {
+		return x.Required
+	}
+	return false
+}
+
+func (x *FormField) GetRequiredWhen() []*FieldCondition {
+	if x != nil {
+		return x.RequiredWhen
+	}
+	return nil
+}
+
+func (x *FormField) GetPattern() string {
+	if x != nil {
+		return x.Pattern
+	}
+	return ""
+}
+
+func (x *FormField) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *FormField) GetPlaceholder() string {
+	if x != nil {
+		return x.Placeholder
+	}
+	return ""
+}
+
+func (x *FormField) GetMinLength() uint32 {
+	if x != nil {
+		return x.MinLength
+	}
+	return 0
+}
+
+func (x *FormField) GetMaxLength() uint32 {
+	if x != nil {
+		return x.MaxLength
+	}
+	return 0
+}
+
+func (x *FormField) GetOptions() []*FieldOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *FormField) GetOptionsRef() string {
+	if x != nil {
+		return x.OptionsRef
+	}
+	return ""
+}
+
+func (x *FormField) GetFields() []*FormField {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *FormField) GetVariantKey() string {
+	if x != nil {
+		return x.VariantKey
+	}
+	return ""
+}
+
+func (x *FormField) GetVariants() []*FormVariant {
+	if x != nil {
+		return x.Variants
+	}
+	return nil
+}
+
+// FieldOption is one choice of a select.
+type FieldOption struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The value to store, e.g. "mtn".
+	Value string `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	// The display label, e.g. "MTN".
+	Label         string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FieldOption) Reset() {
+	*x = FieldOption{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FieldOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FieldOption) ProtoMessage() {}
+
+func (x *FieldOption) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FieldOption.ProtoReflect.Descriptor instead.
+func (*FieldOption) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *FieldOption) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *FieldOption) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+// FieldCondition makes a field required when another field (by key, in the
+// same section) holds one of values.
+type FieldCondition struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The other field's key, e.g. "network".
+	Field string `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`
+	// The values that make this field required, e.g. "vodafone", "airtel".
+	Values        []string `protobuf:"bytes,2,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FieldCondition) Reset() {
+	*x = FieldCondition{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FieldCondition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FieldCondition) ProtoMessage() {}
+
+func (x *FieldCondition) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FieldCondition.ProtoReflect.Descriptor instead.
+func (*FieldCondition) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *FieldCondition) GetField() string {
+	if x != nil {
+		return x.Field
+	}
+	return ""
+}
+
+func (x *FieldCondition) GetValues() []string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+// FormVariant is one choice of a variant section and the fields it brings,
+// e.g. a sender who is a "business" or an "individual".
+type FormVariant struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The value stored under the section's variant_key, e.g. "business".
+	Value string `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	// The display label, e.g. "Business".
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// The fields this variant needs.
+	Fields        []*FormField `protobuf:"bytes,3,rep,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormVariant) Reset() {
+	*x = FormVariant{}
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormVariant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormVariant) ProtoMessage() {}
+
+func (x *FormVariant) ProtoReflect() protoreflect.Message {
+	mi := &file_obiudo_payout_v1_payout_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormVariant.ProtoReflect.Descriptor instead.
+func (*FormVariant) Descriptor() ([]byte, []int) {
+	return file_obiudo_payout_v1_payout_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *FormVariant) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *FormVariant) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *FormVariant) GetFields() []*FormField {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
 var File_obiudo_payout_v1_payout_proto protoreflect.FileDescriptor
 
 const file_obiudo_payout_v1_payout_proto_rawDesc = "" +
@@ -337,10 +964,63 @@ const file_obiudo_payout_v1_payout_proto_rawDesc = "" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12!\n" +
 	"\faccount_name\x18\x02 \x01(\tR\vaccountName\x12\x1b\n" +
 	"\tbank_name\x18\x03 \x01(\tR\bbankName\x12\x1a\n" +
-	"\bverified\x18\x04 \x01(\bR\bverified2\xda\x01\n" +
+	"\bverified\x18\x04 \x01(\bR\bverified\"0\n" +
+	"\x14GetPayoutFormRequest\x12\x18\n" +
+	"\acountry\x18\x01 \x01(\tR\acountry\"\xc7\x01\n" +
+	"\x15GetPayoutFormResponse\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x18\n" +
+	"\acountry\x18\x02 \x01(\tR\acountry\x12!\n" +
+	"\fcountry_name\x18\x03 \x01(\tR\vcountryName\x12\x1b\n" +
+	"\tdial_code\x18\x04 \x01(\tR\bdialCode\x128\n" +
+	"\amethods\x18\x05 \x03(\v2\x1e.obiudo.payout.v1.PayoutMethodR\amethods\"\x81\x03\n" +
+	"\fPayoutMethod\x12)\n" +
+	"\x10destination_type\x18\x01 \x01(\tR\x0fdestinationType\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12\x1b\n" +
+	"\tmin_minor\x18\x04 \x01(\x03R\bminMinor\x12\x1b\n" +
+	"\tmax_minor\x18\x05 \x01(\x03R\bmaxMinor\x12+\n" +
+	"\x11delivery_estimate\x18\x06 \x01(\tR\x10deliveryEstimate\x123\n" +
+	"\x06fields\x18\a \x03(\v2\x1b.obiudo.payout.v1.FormFieldR\x06fields\x12,\n" +
+	"\x05banks\x18\b \x03(\v2\x16.obiudo.payout.v1.BankR\x05banks\x12#\n" +
+	"\rlookup_fields\x18\t \x03(\tR\flookupFields\x12%\n" +
+	"\x0ereceipt_fields\x18\n" +
+	" \x03(\tR\rreceiptFields\"\xcf\x04\n" +
+	"\tFormField\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1c\n" +
+	"\tcomponent\x18\x03 \x01(\tR\tcomponent\x12\x12\n" +
+	"\x04type\x18\x04 \x01(\tR\x04type\x12\x1a\n" +
+	"\brequired\x18\x05 \x01(\bR\brequired\x12E\n" +
+	"\rrequired_when\x18\x06 \x03(\v2 .obiudo.payout.v1.FieldConditionR\frequiredWhen\x12\x18\n" +
+	"\apattern\x18\a \x01(\tR\apattern\x12 \n" +
+	"\vdescription\x18\b \x01(\tR\vdescription\x12 \n" +
+	"\vplaceholder\x18\t \x01(\tR\vplaceholder\x12\x1d\n" +
+	"\n" +
+	"min_length\x18\n" +
+	" \x01(\rR\tminLength\x12\x1d\n" +
+	"\n" +
+	"max_length\x18\v \x01(\rR\tmaxLength\x127\n" +
+	"\aoptions\x18\f \x03(\v2\x1d.obiudo.payout.v1.FieldOptionR\aoptions\x12\x1f\n" +
+	"\voptions_ref\x18\r \x01(\tR\n" +
+	"optionsRef\x123\n" +
+	"\x06fields\x18\x0e \x03(\v2\x1b.obiudo.payout.v1.FormFieldR\x06fields\x12\x1f\n" +
+	"\vvariant_key\x18\x0f \x01(\tR\n" +
+	"variantKey\x129\n" +
+	"\bvariants\x18\x10 \x03(\v2\x1d.obiudo.payout.v1.FormVariantR\bvariants\"9\n" +
+	"\vFieldOption\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\">\n" +
+	"\x0eFieldCondition\x12\x14\n" +
+	"\x05field\x18\x01 \x01(\tR\x05field\x12\x16\n" +
+	"\x06values\x18\x02 \x03(\tR\x06values\"n\n" +
+	"\vFormVariant\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x123\n" +
+	"\x06fields\x18\x03 \x03(\v2\x1b.obiudo.payout.v1.FormFieldR\x06fields2\xbc\x02\n" +
 	"\x14BankDirectoryService\x12T\n" +
 	"\tListBanks\x12\".obiudo.payout.v1.ListBanksRequest\x1a#.obiudo.payout.v1.ListBanksResponse\x12l\n" +
-	"\x11LookupBankAccount\x12*.obiudo.payout.v1.LookupBankAccountRequest\x1a+.obiudo.payout.v1.LookupBankAccountResponseBEZCgithub.com/obiudo-technology/Proto/gen/go/obiudo/payout/v1;payoutv1b\x06proto3"
+	"\x11LookupBankAccount\x12*.obiudo.payout.v1.LookupBankAccountRequest\x1a+.obiudo.payout.v1.LookupBankAccountResponse\x12`\n" +
+	"\rGetPayoutForm\x12&.obiudo.payout.v1.GetPayoutFormRequest\x1a'.obiudo.payout.v1.GetPayoutFormResponseBEZCgithub.com/obiudo-technology/Proto/gen/go/obiudo/payout/v1;payoutv1b\x06proto3"
 
 var (
 	file_obiudo_payout_v1_payout_proto_rawDescOnce sync.Once
@@ -354,25 +1034,42 @@ func file_obiudo_payout_v1_payout_proto_rawDescGZIP() []byte {
 	return file_obiudo_payout_v1_payout_proto_rawDescData
 }
 
-var file_obiudo_payout_v1_payout_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_obiudo_payout_v1_payout_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_obiudo_payout_v1_payout_proto_goTypes = []any{
 	(*ListBanksRequest)(nil),          // 0: obiudo.payout.v1.ListBanksRequest
 	(*Bank)(nil),                      // 1: obiudo.payout.v1.Bank
 	(*ListBanksResponse)(nil),         // 2: obiudo.payout.v1.ListBanksResponse
 	(*LookupBankAccountRequest)(nil),  // 3: obiudo.payout.v1.LookupBankAccountRequest
 	(*LookupBankAccountResponse)(nil), // 4: obiudo.payout.v1.LookupBankAccountResponse
+	(*GetPayoutFormRequest)(nil),      // 5: obiudo.payout.v1.GetPayoutFormRequest
+	(*GetPayoutFormResponse)(nil),     // 6: obiudo.payout.v1.GetPayoutFormResponse
+	(*PayoutMethod)(nil),              // 7: obiudo.payout.v1.PayoutMethod
+	(*FormField)(nil),                 // 8: obiudo.payout.v1.FormField
+	(*FieldOption)(nil),               // 9: obiudo.payout.v1.FieldOption
+	(*FieldCondition)(nil),            // 10: obiudo.payout.v1.FieldCondition
+	(*FormVariant)(nil),               // 11: obiudo.payout.v1.FormVariant
 }
 var file_obiudo_payout_v1_payout_proto_depIdxs = []int32{
-	1, // 0: obiudo.payout.v1.ListBanksResponse.banks:type_name -> obiudo.payout.v1.Bank
-	0, // 1: obiudo.payout.v1.BankDirectoryService.ListBanks:input_type -> obiudo.payout.v1.ListBanksRequest
-	3, // 2: obiudo.payout.v1.BankDirectoryService.LookupBankAccount:input_type -> obiudo.payout.v1.LookupBankAccountRequest
-	2, // 3: obiudo.payout.v1.BankDirectoryService.ListBanks:output_type -> obiudo.payout.v1.ListBanksResponse
-	4, // 4: obiudo.payout.v1.BankDirectoryService.LookupBankAccount:output_type -> obiudo.payout.v1.LookupBankAccountResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1,  // 0: obiudo.payout.v1.ListBanksResponse.banks:type_name -> obiudo.payout.v1.Bank
+	7,  // 1: obiudo.payout.v1.GetPayoutFormResponse.methods:type_name -> obiudo.payout.v1.PayoutMethod
+	8,  // 2: obiudo.payout.v1.PayoutMethod.fields:type_name -> obiudo.payout.v1.FormField
+	1,  // 3: obiudo.payout.v1.PayoutMethod.banks:type_name -> obiudo.payout.v1.Bank
+	10, // 4: obiudo.payout.v1.FormField.required_when:type_name -> obiudo.payout.v1.FieldCondition
+	9,  // 5: obiudo.payout.v1.FormField.options:type_name -> obiudo.payout.v1.FieldOption
+	8,  // 6: obiudo.payout.v1.FormField.fields:type_name -> obiudo.payout.v1.FormField
+	11, // 7: obiudo.payout.v1.FormField.variants:type_name -> obiudo.payout.v1.FormVariant
+	8,  // 8: obiudo.payout.v1.FormVariant.fields:type_name -> obiudo.payout.v1.FormField
+	0,  // 9: obiudo.payout.v1.BankDirectoryService.ListBanks:input_type -> obiudo.payout.v1.ListBanksRequest
+	3,  // 10: obiudo.payout.v1.BankDirectoryService.LookupBankAccount:input_type -> obiudo.payout.v1.LookupBankAccountRequest
+	5,  // 11: obiudo.payout.v1.BankDirectoryService.GetPayoutForm:input_type -> obiudo.payout.v1.GetPayoutFormRequest
+	2,  // 12: obiudo.payout.v1.BankDirectoryService.ListBanks:output_type -> obiudo.payout.v1.ListBanksResponse
+	4,  // 13: obiudo.payout.v1.BankDirectoryService.LookupBankAccount:output_type -> obiudo.payout.v1.LookupBankAccountResponse
+	6,  // 14: obiudo.payout.v1.BankDirectoryService.GetPayoutForm:output_type -> obiudo.payout.v1.GetPayoutFormResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_obiudo_payout_v1_payout_proto_init() }
@@ -386,7 +1083,7 @@ func file_obiudo_payout_v1_payout_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_obiudo_payout_v1_payout_proto_rawDesc), len(file_obiudo_payout_v1_payout_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

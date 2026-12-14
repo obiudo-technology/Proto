@@ -5,10 +5,11 @@ package obiudo.payout.v1;
 option go_package = "github.com/obiudo-technology/Proto/gen/go/obiudo/payout/v1;payoutv1";
 
 // BankDirectoryService is hosted by obiudo-processor and called by
-// obiudo-core. It answers questions about bank accounts money can be paid
-// out to, through the processor's active payout provider (Bitnob at launch):
-// which banks exist, and whose name is on an account. It moves no money,
-// keeps no records, and every call is safe to retry.
+// obiudo-core. It answers questions about where money can be paid out to,
+// through the processor's active payout provider (Bitnob at launch): which
+// banks exist, whose name is on an account, and what a payout to a country
+// needs. It moves no money, keeps no records, and every call is safe to
+// retry.
 service BankDirectoryService {
   // ListBanks returns the banks the provider can pay out to in one country.
   //
@@ -31,6 +32,23 @@ service BankDirectoryService {
   //   UNAVAILABLE: the provider or the bank did not answer. Retry later.
   //   UNIMPLEMENTED: no payout provider is configured.
   rpc LookupBankAccount(LookupBankAccountRequest) returns (LookupBankAccountResponse);
+
+  // GetPayoutForm returns the provider's payout form for one country: every
+  // payout method it offers there (bank, mobile money, a Kenyan paybill or
+  // till, US ACH, wire or FedNow), with the fields each one needs, their
+  // rules, the choices (networks, banks, states), the limits and the delivery
+  // time. Core uses it to show the trader the right form and to check a
+  // recipient before a deal; the filled-in form travels as
+  // obiudo.execution.v1.PayoutRecipient. The form is the provider's live one,
+  // so a method the provider adds or removes shows up without a contract
+  // change.
+  //
+  // Errors (gRPC status):
+  //   INVALID_ARGUMENT: country is missing or malformed.
+  //   NOT_FOUND: the provider doesn't pay out to this country.
+  //   UNAVAILABLE: the provider did not answer. Retry later.
+  //   UNIMPLEMENTED: no payout provider is configured.
+  rpc GetPayoutForm(GetPayoutFormRequest) returns (GetPayoutFormResponse);
 }
 
 message ListBanksRequest {
@@ -77,4 +95,127 @@ message LookupBankAccountResponse {
   // true when the provider says the bank confirmed the account. Core saves
   // an account only when it is true.
   bool verified = 4;
+}
+
+message GetPayoutFormRequest {
+  // ISO 3166-1 alpha-2 country, e.g. "GH". Required.
+  string country = 1;
+}
+
+message GetPayoutFormResponse {
+  // The provider that answered, e.g. "bitnob".
+  string provider = 1;
+  // The country asked for, e.g. "GH".
+  string country = 2;
+  // The country's display name, e.g. "Ghana".
+  string country_name = 3;
+  // The country's telephone code without "+", e.g. "233". Can be empty.
+  string dial_code = 4;
+  // Every payout method the provider offers in the country, in a stable
+  // order (by destination_type). A method the provider has paused may still
+  // be listed; its quote is refused.
+  repeated PayoutMethod methods = 5;
+}
+
+// PayoutMethod is one way of paying out in a country, and its form.
+message PayoutMethod {
+  // The provider's name for the method, e.g. "mobile_money", "bank",
+  // "paybill", "paytill", "ach", "wire", "fednow". This is
+  // PayoutRecipient.destination_type and GetQuoteRequest.destination_type.
+  string destination_type = 1;
+  // The method's display name, e.g. "Mobile Money".
+  string label = 2;
+  // ISO-4217 currency the recipient is paid in, e.g. "GHS". Empty when the
+  // provider stated no limits for the method.
+  string currency = 3;
+  // The smallest and largest single payout, in minor units of currency.
+  // Zero when the provider stated none.
+  int64 min_minor = 4;
+  int64 max_minor = 5;
+  // How long the provider says delivery takes, as its text, e.g. "Instant"
+  // or "Same day". Can be empty.
+  string delivery_estimate = 6;
+  // The fields the method needs, in the provider's order.
+  repeated FormField fields = 7;
+  // The banks to choose from, for a field whose options_ref is "banks".
+  // Empty when the method has no bank choice.
+  repeated Bank banks = 8;
+  // The fields the provider can check against the recipient's institution
+  // (e.g. "network" and "account_number"). Empty when it checks nothing.
+  repeated string lookup_fields = 9;
+  // The fields the provider shows on a receipt. Can be empty.
+  repeated string receipt_fields = 10;
+}
+
+// FormField is one field of a payout form, or a section of fields.
+message FormField {
+  // The field's key, e.g. "account_number", "network", "sender". The value
+  // goes in PayoutRecipient.fields under this key (or "<section>.<key>"
+  // inside a section).
+  string key = 1;
+  // The display label, e.g. "Account Number".
+  string label = 2;
+  // How to show it, as the provider names it: "text", "select", "phone",
+  // "date", "country_select", "fieldset" (a section: fields holds its
+  // fields) or "variant_fieldset" (a section whose fields depend on a choice:
+  // variant_key and variants).
+  string component = 3;
+  // The value's type as the provider names it: "string", "group" (a
+  // section) or "variant" (a variant section).
+  string type = 4;
+  // true when the field must always be filled. A field can also become
+  // required by required_when.
+  bool required = 5;
+  // Conditions under which the field becomes required even when required is
+  // false. Any one matching is enough.
+  repeated FieldCondition required_when = 6;
+  // A regular expression the value must match, as the provider wrote it.
+  // Empty when there is none.
+  string pattern = 7;
+  // Help text, e.g. "Ghanaian phone number (e.g. 0241234567)". Can be empty.
+  string description = 8;
+  // An example value to show in an empty field. Can be empty.
+  string placeholder = 9;
+  // The value's length limits in characters. Zero when not stated.
+  uint32 min_length = 10;
+  uint32 max_length = 11;
+  // The choices for a select, in the provider's order.
+  repeated FieldOption options = 12;
+  // Where a select's choices come from when they aren't all in options, as
+  // the provider names it, e.g. "banks" (PayoutMethod.banks). Can be empty.
+  string options_ref = 13;
+  // The fields of a "fieldset" section.
+  repeated FormField fields = 14;
+  // For a "variant_fieldset": the key under which the chosen variant's value
+  // is stored (e.g. "type", giving "sender.type"), and the variants.
+  string variant_key = 15;
+  repeated FormVariant variants = 16;
+}
+
+// FieldOption is one choice of a select.
+message FieldOption {
+  // The value to store, e.g. "mtn".
+  string value = 1;
+  // The display label, e.g. "MTN".
+  string label = 2;
+}
+
+// FieldCondition makes a field required when another field (by key, in the
+// same section) holds one of values.
+message FieldCondition {
+  // The other field's key, e.g. "network".
+  string field = 1;
+  // The values that make this field required, e.g. "vodafone", "airtel".
+  repeated string values = 2;
+}
+
+// FormVariant is one choice of a variant section and the fields it brings,
+// e.g. a sender who is a "business" or an "individual".
+message FormVariant {
+  // The value stored under the section's variant_key, e.g. "business".
+  string value = 1;
+  // The display label, e.g. "Business".
+  string label = 2;
+  // The fields this variant needs.
+  repeated FormField fields = 3;
 }
