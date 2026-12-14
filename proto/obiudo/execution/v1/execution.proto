@@ -125,6 +125,33 @@ message ExecuteRequest {
   // (EXECUTION_ERROR_CODE_VALIDATION) before anything is sent. Rails that
   // pay elsewhere ignore it. Never logged by either service.
   BankAccount destination_bank_account = 10;
+  // Where the money goes when the rail pays a recipient described by the
+  // provider's payout form (obiudo.payout.v1.BankDirectoryService.GetPayoutForm):
+  // mobile money, a Kenyan paybill or till, a US bank account, and any other
+  // method the form offers. A rail that pays by form REJECTS an Execute
+  // without it (EXECUTION_ERROR_CODE_VALIDATION) before anything is sent; a
+  // rail that pays a BankAccount uses destination_bank_account instead.
+  // Personal data: never logged by either service.
+  PayoutRecipient destination_recipient = 11;
+}
+
+// PayoutRecipient is a payout's recipient as the provider's form describes
+// it: a country, one of its payout methods, and that method's filled-in
+// fields. Every value is personal data: neither service logs it, and the
+// processor keeps it only for the one call that needs it.
+message PayoutRecipient {
+  // ISO 3166-1 alpha-2 country, e.g. "GH". The form's country.
+  string country = 1;
+  // The method's PayoutMethod.destination_type, e.g. "mobile_money", "bank",
+  // "paybill", "ach".
+  string destination_type = 2;
+  // The form's values, keyed by FormField.key. A field inside a section is
+  // keyed "<section key>.<field key>", e.g. "sender.account_name" or
+  // "beneficiary.city"; a variant section's choice is under its variant_key,
+  // e.g. "sender.type" = "business". Values are text exactly as the form asks
+  // for them (a select's FieldOption.value, a date as YYYY-MM-DD). Never
+  // money.
+  map<string, string> fields = 3;
 }
 
 // BankAccount is a recipient bank account. Its fields are personal data:
@@ -272,6 +299,13 @@ message GetQuoteRequest {
   AmountSide amount_side = 5;
   // Destination corridor, e.g. "NG", "CN". Required.
   string corridor = 6;
+  // Optional. The payout method the leg will use, a
+  // obiudo.payout.v1.PayoutMethod.destination_type (e.g. "ach"). Where a
+  // method has its own fee (US wire, ACH and FedNow), it is included in the
+  // quote only when this is set; Execute must then name the same method in
+  // ExecuteRequest.destination_recipient. Empty for rails and methods whose
+  // price doesn't depend on it.
+  string destination_type = 7;
 }
 
 message GetQuoteResponse {
